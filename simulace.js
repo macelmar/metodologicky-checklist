@@ -60,7 +60,7 @@ window.Simulace = (function () {
       poradi.push(n);
       for (const [a, b] of hrany) if (a === n) { vstup.set(b, vstup.get(b) - 1); if (!vstup.get(b)) fronta.push(b); }
     }
-    if (poradi.length !== jmena.length) chyby.push('DAG obsahuje cyklus, simulace ho neumí.');
+    if (poradi.length !== jmena.length) chyby.push('V grafu je cyklus (šipky vedou dokola). Simulace potřebuje graf bez cyklů.');
     const chybiBeta = [], spatnaBeta = [];
     const beta = new Map();
     for (const [a, b] of hrany) {
@@ -245,6 +245,7 @@ window.Simulace = (function () {
   if (!window.CL || !window.Nastroje) return { sestav, simuluj, najdiN, generator };
   const { h } = CL;
   const N = window.Nastroje;
+  const pocet = (x) => Math.round(cislo(x)).toLocaleString('cs');
   const fmt = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d).replace('.', ',').replace('-', '−') : '–');
   const otisk = (s) => { let x = 5381; for (let i = 0; i < s.length; i++) x = (x * 33 + s.charCodeAt(i)) >>> 0; return x.toString(36); };
 
@@ -286,9 +287,9 @@ window.Simulace = (function () {
     }
     const role = (n) => g.uzly.get(n).role;
     h('p', { class: 'poznamka', text: 'U každé šipky zadejte standardizovaný koeficient β: o kolik směrodatných odchylek se změní ' +
-      'proměnná, do které šipka vede, když se proměnná na začátku šipky zvýší o jednu směrodatnou odchylku a ostatní šipky do ní ' +
-      'zůstanou stejné. Pro představu: korelace 0,10 / 0,20 / 0,30 jsou v psychologii relativně malé / typické / relativně velké ' +
-      '(Gignac & Szodorai, 2016). Stránka pak podle DAGu mnohokrát nasimuluje data a spočítá model z tabulky Proměnné.' }, box);
+      'proměnná, do které šipka vede, když se proměnná na začátku šipky zvýší o jednu směrodatnou odchylku a ostatní proměnné, ' +
+      'ze kterých do ní vedou šipky, se nezmění. Pro představu: korelace 0,10 / 0,20 / 0,30 jsou v psychologii relativně malé / typické / relativně velké ' +
+      '(Gignac & Szodorai, 2016). Stránka pak podle DAGu mnohokrát nasimuluje data a spočítá v nich model nastavený v tabulce Proměnné.' }, box);
 
     const mrizka = h('div', { class: 'sim-mrizka' }, box);
     const levy = h('div', {}, mrizka), pravy = h('div', {}, mrizka);
@@ -327,7 +328,7 @@ window.Simulace = (function () {
       r2bunky.set(n, h('td', { class: 'poznamka' }, r));
     }
     h('p', { class: 'poznamka', text: 'Reliabilita 1 znamená měření bez chyby. Kontrolovaná proměnná změřená s nižší reliabilitou ' +
-      'nechá v odhadu část zkreslení (Westfall & Yarkoni, 2016). R² je podíl rozptylu proměnné vysvětlený šipkami do ní.' }, pravy);
+      'odstraní jen část zkreslení (Westfall & Yarkoni, 2016). R² je podíl rozptylu proměnné vysvětlený šipkami do ní.' }, pravy);
 
     const nast = h('div', { class: 'mrizka-2' }, box);
     const pole = (key, label) => {
@@ -352,7 +353,7 @@ window.Simulace = (function () {
     const pryc = h('button', { type: 'button', text: 'Odebrat simulaci z přílohy' }, tl);
     h('p', { class: 'poznamka', text: 'Předpoklady: vztahy jsou lineární, proměnné normálně rozdělené a standardizované, model je ' +
       'lineární regrese a koeficient prediktoru se testuje oboustranně. Dvouhodnotovou proměnnou (např. pohlaví) simulace bere jako ' +
-      'spojitou. Výsledek je odhad: při 1 000 simulacích se síla liší od skutečné asi o ±1,3 procentního bodu.' }, box);
+      'spojitou. Výsledek je odhad: při 1 000 simulacích má odhad síly směrodatnou chybu asi 1,3 procentního bodu.' }, box);
 
     let model = null;
     function zmena() {
@@ -363,7 +364,7 @@ window.Simulace = (function () {
       }
       hlaseni.innerHTML = '';
       if (model.chyby) for (const c of model.chyby) h('p', { class: 'chyba-text', text: c }, hlaseni);
-      else h('p', { class: 'poznamka', text: `Skutečný celkový vliv ${model.uzly[model.X].n} na ${model.uzly[model.Y].n} podle zadání: ` +
+      else h('p', { class: 'poznamka', text: `Skutečný celkový vliv podle zadání (${model.uzly[model.X].n} → ${model.uzly[model.Y].n}): ` +
         `β = ${fmt(model.celkovy)}. Model: ${popisModelu(model)}.` }, hlaseni);
       spustit.disabled = !!model.chyby;
     }
@@ -427,7 +428,7 @@ window.Simulace = (function () {
       casti.push(`Skutečný celkový vliv podle zadání β = ${fmt(r.celkovy)}, průměrný odhad v modelu ${fmt(r.prumer)} (SD ${fmt(r.sdOdhadu)}).`);
       if (Math.abs(zkr) >= 0.02 && Math.abs(zkr) >= 0.1 * Math.abs(r.celkovy)) {
         casti.push(`Odhad je zkreslený o ${fmt(zkr)}: zkontrolujte, které proměnné model kontroluje (chybějící zavádějící ` +
-          'proměnná, mediátor nebo collider v modelu) a jak přesně je změřené. Potřebné N pak platí pro zkreslený odhad, ' +
+          'proměnná, mediátor nebo collider v modelu) a jak přesně jsou změřené. Potřebné N pak platí pro zkreslený odhad, ' +
           'ne pro skutečný vliv.');
       }
     }
@@ -441,7 +442,7 @@ window.Simulace = (function () {
     for (const c of textVysledku(sp)) h('div', { text: c }, el);
     if (sp.h !== otisk(kod)) h('div', { class: 'chyba-text', text: 'DAG se od simulace změnil. Spusťte ji znovu.' }, el);
     if (sp.v.krivka && sp.v.krivka.length > 1) el.appendChild(graf(sp.v.krivka, cislo(sp.sila), sp.v.nad ? null : sp.v.n));
-    h('div', { class: 'poznamka', text: `Model ${sp.v.model}; ${sp.r} simulací, seed ${sp.seed}, α = ${sp.alpha}.` }, el);
+    h('div', { class: 'poznamka', text: `Model ${sp.v.model}; ${pocet(sp.r)} simulací, seed ${sp.seed}, α = ${sp.alpha}.` }, el);
   }
 
   function graf(body, cil, nCil) {
@@ -486,10 +487,10 @@ window.Simulace = (function () {
     if (sp.v.krivka && sp.v.krivka.length > 1) s.appendChild(graf(sp.v.krivka, cislo(sp.sila), sp.v.nad ? null : sp.v.n));
     const beta = Object.entries(sp.b || {}).filter(([, b]) => String(b).trim()).map(([k, b]) => `${k.replace('->', ' → ')} ${b}`);
     const rel = Object.entries(sp.rel || {}).filter(([, r]) => String(r).trim() && cislo(r) !== 1).map(([n, r]) => `${n} ${r}`);
-    h('p', { text: `Model: ${sp.v.model} (lineární regrese, test koeficientu prediktoru oboustranně, α = ${sp.alpha}). ` +
+    h('p', { text: `Model: ${sp.v.model} (lineární regrese, oboustranný test koeficientu prediktoru, α = ${sp.alpha}). ` +
       `Standardizované β u šipek: ${beta.join('; ')}. Reliabilita měření: ${rel.length ? rel.join('; ') + '; ostatní 1' : 'všechny 1'}.` }, s);
-    h('p', { class: 'meta', text: `${sp.r} simulací, seed ${sp.seed}. Data simulována podle DAGu jako lineární model se standardizovanými ` +
-      'normálně rozdělenými proměnnými.' }, s);
+    h('p', { class: 'meta', text: `${pocet(sp.r)} simulací, seed ${sp.seed}. Data jsou simulovaná podle DAGu jako lineární model ` +
+      'se standardizovanými, normálně rozdělenými proměnnými.' }, s);
     return s;
   }
 

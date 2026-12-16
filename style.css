@@ -28,6 +28,7 @@ button:focus-visible, summary:focus-visible { outline: 2px solid #4F8AB8; outlin
 .lista { position: sticky; top: 0; z-index: 30; background: #fff; border-bottom: 1px solid var(--line); padding: 10px 16px 6px; }
 .lista-radek { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; max-width: 1240px; margin: 0 auto; }
 .lista-radek.nastrojova { gap: 8px; margin-top: 8px; }
+.cas-zmeny { margin-left: auto; font-size: 13px; color: var(--slate); }
 .lista h1 { font-size: 21px; margin: 0; }
 .prepinac { display: flex; gap: 4px; border: 0; margin: 0; padding: 0; }
 .prepinac label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #B5BFC7;

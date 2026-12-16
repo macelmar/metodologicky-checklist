@@ -26,7 +26,7 @@ window.CL = (function () {
   const jina = (v) => (v === 'q' ? 'k' : 'q');
 
   function prazdny() {
-    return { i: '', t: {}, c: new Set(), g: '', k: [], p: null, s: null, r: null, m: null, tm: null, od: null, gt: null,
+    return { i: '', z: 0, t: {}, c: new Set(), g: '', k: [], p: null, s: null, r: null, m: null, tm: null, od: null, gt: null,
       cizi: { t: {}, c: [] } };
   }
   const noveId = (n = 8) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
@@ -79,11 +79,24 @@ window.CL = (function () {
     return `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
   };
   const tedMin = () => Math.round(Date.now() / 60000);
+  const datumCas = (min) => {
+    const d = new Date(min * 60000);
+    return `${datum(min)} v ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+  /** Čas poslední změny aktivní verze v horní liště. */
+  function ukazCas() {
+    const el = document.getElementById('posledni-zmena');
+    const z = stav[aktivni] && stav[aktivni].z;
+    el.hidden = !z;
+    el.textContent = z ? 'Poslední změna ' + datumCas(z) : '';
+  }
 
   // ---------- změny stavu ----------
   function zmenil(v, typ, id, uzivatel = true) {
     if (uzivatel) {
       if (!stav[v].i) stav[v].i = noveId();
+      stav[v].z = tedMin();
+      if (v === aktivni) ukazCas();
       neulozeno = true;
       document.getElementById('odkaz').classList.add('ceka');
     }
@@ -135,6 +148,7 @@ window.CL = (function () {
   function doObjektu(v, s = stav[v]) {
     const o = { l: D.verze, d: v };
     if (s.i) o.i = s.i;
+    if (s.z) o.z = s.z;
     const t = { ...s.cizi.t, ...s.t };
     if (Object.keys(t).length) o.t = t;
     const c = [...s.c, ...s.cizi.c].sort();
@@ -149,6 +163,7 @@ window.CL = (function () {
     const v = o.d, s = prazdny();
     const ids = prvky[v];
     s.i = o.i || '';
+    s.z = Number(o.z) || 0;
     for (const [id, val] of Object.entries(o.t || {})) {
       if (ids.has(id) && ['field', 'input'].includes(ids.get(id).k)) s.t[id] = val; else s.cizi.t[id] = val;
     }
@@ -188,6 +203,7 @@ window.CL = (function () {
 
   function nastavStav(v, s, oznamitVerzi = true) {
     stav[v] = s;
+    if (v === aktivni) ukazCas();
     const nezarazeno = Object.keys(s.cizi.t).length + s.cizi.c.length;
     if (oznamitVerzi && nezarazeno) {
       zprava(`Odkaz vznikl ze starší verze listu. Počet vyplněných položek, které v nové verzi nemají své místo: ` +
@@ -247,10 +263,12 @@ window.CL = (function () {
     const casti = [];
     const pole = [...r.zmeny.values()].filter((x) => typeof x === 'string').length;
     const body = [...r.zmeny.values()].filter((x) => typeof x === 'boolean').length;
-    if (pole) casti.push(`změněná pole: ${pole}`);
-    if (body) casti.push(`zaškrtnutí: ${body}`);
-    if (r.noveKomentare) casti.push(`nové komentáře a odpovědi: ${r.noveKomentare}`);
-    if (r.nastroje.length) casti.push(`přílohy: ${r.nastroje.length}`);
+    const tvar = (n, jeden, dva, pet) => `${n} ${n === 1 ? jeden : n >= 2 && n <= 4 ? dva : pet}`;
+    if (pole) casti.push(tvar(pole, 'pole', 'pole', 'polí'));
+    if (body) casti.push(tvar(body, 'zaškrtnutí', 'zaškrtnutí', 'zaškrtnutí'));
+    const k = r.noveKomentare;
+    if (k) casti.push(tvar(k, 'nový komentář nebo odpověď', 'nové komentáře nebo odpovědi', 'nových komentářů nebo odpovědí'));
+    if (r.nastroje.length) casti.push(tvar(r.nastroje.length, 'příloha', 'přílohy', 'příloh'));
     return casti.join(', ');
   }
 
@@ -282,29 +300,46 @@ window.CL = (function () {
     return [...mapa.values()].sort((p, q) => p.t - q.t);
   }
 
+  /** Obsah listu k porovnání, bez času poslední změny. */
+  function obsah(v, s) {
+    const o = doObjektu(v, s);
+    delete o.z;
+    return JSON.stringify(o);
+  }
+
   /** Nabídne sloučení, když otevřený odkaz nebo soubor patří ke stejnému listu jako koncept v prohlížeči. */
   async function nabidniSlouceni(v, zOdkazu, puvod, coNoveho = '') {
     let koncept = null;
     const kod = lsGet(v);
     if (kod) { try { koncept = zObjektu(await dekoduj(kod)); } catch (_) { koncept = null; } }
     if (!koncept || !koncept.i || koncept.i !== zOdkazu.i) return false;
-    if (JSON.stringify(doObjektu(v, koncept)) === JSON.stringify(doObjektu(v, zOdkazu))) return false;
+    if (obsah(v, koncept) === obsah(v, zOdkazu)) return false;
     const ja = mojeIdentita();
     const vedouci = ja && ja.r === 'v';
     const slouc = (zaklad) => {
       const s = zObjektu(doObjektu(v, zaklad));
       s.k = slucKomentare(koncept.k, zOdkazu.k);
+      s.z = tedMin();
       nastavStav(v, s, false);
       ulozHned(v, true);
       zprava('Sloučeno: komentáře z obou verzí jsou v listu.');
     };
+    // kdy se která verze naposledy změnila; novější se označí v textu i na tlačítku
+    const kz = koncept.z || 0, oz = zOdkazu.z || 0;
+    const novejsi = kz && oz && kz !== oz ? (oz > kz ? 'o' : 'k') : '';
+    const cas = (z, ktera) => (z ? datumCas(z) : 'není známá') + (novejsi === ktera ? ' (novější)' : '');
+    const kde = puvod === 'odkazu' ? 'v odkazu' : 'v souboru';
     const tlacitka = [
-      { text: 'Text z ' + puvod + ' + všechny komentáře', hlavni: vedouci, akce: () => slouc(zOdkazu) },
-      { text: 'Můj text + všechny komentáře', hlavni: !vedouci, akce: () => slouc(koncept) },
+      { text: (puvod === 'odkazu' ? 'Text z ' : 'Text ze ') + puvod + (novejsi === 'o' ? ' (novější)' : '') + ' + všechny komentáře', hlavni: vedouci,
+        akce: () => slouc(zOdkazu) },
+      { text: 'Můj text' + (novejsi === 'k' ? ' (novější)' : '') + ' + všechny komentáře', hlavni: !vedouci,
+        akce: () => slouc(koncept) },
       { text: 'Ponechat jen ' + (puvod === 'odkazu' ? 'odkaz' : 'soubor'), akce: () => {} },
     ];
     pruh(`${coNoveho ? coNoveho + ' ' : ''}Tento ${puvod === 'odkazu' ? 'odkaz' : 'soubor'} patří k listu, který máte ` +
-      'rozpracovaný v tomto prohlížeči, a obě verze se liší. Komentáře se sečtou. Vyberte, jaký text listu zůstane.', tlacitka);
+      'rozpracovaný v tomto prohlížeči, a obě verze se liší. ' +
+      `Poslední změna ${kde}: ${cas(oz, 'o')}. Ve vašem rozpracovaném listu: ${cas(kz, 'k')}. ` +
+      'Komentáře se sečtou. Vyberte, jaký text listu zůstane.', tlacitka);
     return true;
   }
 
@@ -392,19 +427,21 @@ window.CL = (function () {
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     ulozeno();
-    zprava('Soubor je uložený do složky pro stažené soubory.');
+    zprava('Soubor je uložený ve složce pro stažené soubory.');
   }
 
   async function nactiSoubor(file) {
-    let o;
+    let o, ulozenoKdy;
     try {
       const data = JSON.parse(await file.text());
       o = data.list;
+      ulozenoKdy = data.ulozeno;
       if (data.format !== 'metodologicky-checklist' || !o || (o.d !== 'q' && o.d !== 'k')) throw new Error('formát');
     } catch (_) { zprava('Soubor se nepodařilo přečíst. Je to soubor uložený z této stránky?', true); return; }
     const v = o.d, s = zObjektu(o);
+    if (!s.z && ulozenoKdy) s.z = Math.round(Date.parse(ulozenoKdy) / 60000) || 0;   // soubor ze starší verze stránky
     if (await nabidniSlouceni(v, s, 'souboru')) { prepniVerzi(v, false); return; }
-    if (!jePrazdny(v) && JSON.stringify(doObjektu(v)) !== JSON.stringify(doObjektu(v, s)) &&
+    if (!jePrazdny(v) && obsah(v, stav[v]) !== obsah(v, s) &&
         !confirm(`Nahradit vyplněný list (${NAZEV[v].toLowerCase()}) obsahem souboru?`)) return;
     nastavStav(v, s);
     prepniVerzi(v, false);
@@ -479,8 +516,9 @@ window.CL = (function () {
 
   function vymaz() {
     if (jePrazdny(aktivni)) return;
-    if (!confirm(`Vymazat všechno, co je vyplněné v listu ${NAZEV[aktivni].toLowerCase()}, včetně komentářů?`)) return;
+    if (!confirm(`Vymazat všechno, co je vyplněné v listu (${NAZEV[aktivni].toLowerCase()}), včetně komentářů?`)) return;
     stav[aktivni] = prazdny();
+    ukazCas();
     emit('nacteno', aktivni);
     ulozHned(aktivni, true);
     ulozeno();
@@ -489,6 +527,7 @@ window.CL = (function () {
 
   function prepniVerzi(v, aktualizovatOdkaz) {
     aktivni = v;
+    ukazCas();
     document.documentElement.dataset.verze = v;
     document.querySelectorAll('input[name="verze"]').forEach((r) => { r.checked = r.value === v; });
     document.title = `${D.nazev} – ${NAZEV[v].toLowerCase()}`;

@@ -7,6 +7,11 @@ window.Nastroje = (function () {
   const { h } = CL;
   const cislo = (x, d = 2) => (Math.round(x * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',');
   const parse = (s) => parseFloat(String(s).replace(',', '.').trim());
+  // „v každé ze 3 skupin“, „v každé z 5 skupin“: ze před číslovkou, která se vyslovuje se s-, z-, š-, č- nebo dv-, tř-
+  const zeSkupin = (k) => {
+    const n = Math.round(k), ze = [2, 3, 4, 6, 7, 12, 13, 14, 16, 17].includes(n % 100 < 20 ? n % 100 : Math.floor(n / 10) % 10);
+    return `${ze ? 'ze' : 'z'} ${n} skupin`;
+  };
 
   // ---------- hledání prvků listu podle textu ----------
   const najdi = (v, test) => [...CL.prvky[v].values()].find(test);
@@ -136,7 +141,7 @@ window.Nastroje = (function () {
     const uv = (arr) => arr.map((x) => `„${x}“`);    // názvy proměnných se nedají skloňovat, proto v uvozovkách
     const X = uv(jmena(g.getSources())), Y = uv(jmena(g.getTargets()));
     if (!X.length || !Y.length) {
-      return { web: 'Až v editoru označíte expozici (exposure) a výsledek (outcome), ukáže se tady, které proměnné podle DAGu kontrolovat.', tisk: '' };
+      return { web: 'Až v editoru označíte prediktor (exposure) a závislou proměnnou (outcome), ukáže se tady, které proměnné podle DAGu kontrolovat.', tisk: '' };
     }
     if (A.containsCycle(g)) return { web: 'DAG obsahuje cyklus, sady ke kontrole proto nejde určit.', tisk: '', varovani: [] };
     if (g.getSelectedNodes().length) return { web: 'U DAGu s výběrovou proměnnou (selected) sady ke kontrole tato stránka neurčuje.', tisk: '' };
@@ -146,8 +151,9 @@ window.Nastroje = (function () {
       const zaCestou = new Set(jmena(A.dpcp(g)));
       const mediatory = kontrolovane.filter((x) => zaCestou.has(x));
       if (mediatory.length) {
-        varovani.push(`Kontrolujete ${uv(mediatory).join(', ')}: proměnná leží na kauzální cestě od ${X.join(', ')} k ${Y.join(', ')} ` +
-          'nebo za ní (mediátor), kontrola skryje část efektu.');
+        const vic = mediatory.length > 1;
+        varovani.push(`Kontrolujete ${uv(mediatory).join(', ')}: ${vic ? 'proměnné leží' : 'proměnná leží'} na kauzální cestě ` +
+          `${X.join(', ')} → ${Y.join(', ')} nebo za ní (${vic ? 'mediátory' : 'mediátor'}), kontrola skryje část efektu.`);
       } else {
         varovani.push(`Kontrola, jak je v DAGu vyznačená (${uv(kontrolovane).join(', ')}), nestačí, nebo otevírá zkreslující cestu (například přes collider).`);
       }
@@ -155,7 +161,7 @@ window.Nastroje = (function () {
     const cisty = g.clone();
     for (const v of cisty.getAdjustedNodes().slice()) cisty.removeAdjustedNode(v);
     const sady = A.listMsasTotalEffect(cisty).map(jmena);
-    const efekt = `efekt ${X.join(', ')} na ${Y.join(', ')}`;
+    const efekt = `efekt ${X.join(', ')} → ${Y.join(', ')}`;
     if (sady.length === 1 && !sady[0].length) return { web: `Podle DAGu pro ${efekt} nemusíte kontrolovat žádnou proměnnou.`, tisk: 'nic', sady: [[]], varovani };
     if (!sady.length) {
       return { web: `Podle DAGu ${efekt} kontrolou měřených proměnných odhadnout nejde: žádná sada nestačí ` +
@@ -195,7 +201,7 @@ window.Nastroje = (function () {
     const p = Object.assign({ test: 't2', es: '', alpha: '0,05', power: '0,80', sided: 'two', k: '3', u: '1', df: '1', zdroj: '', drop: '0' },
       CL.stav[v].p || {});
     const box = h('div');
-    h('p', { class: 'poznamka', text: 'Spočítá nejmenší počet participantů, se kterým test zachytí efekt dané velikosti s požadovanou ' +
+    h('p', { class: 'poznamka', text: 'Spočítá nejmenší velikost vzorku, se kterou test zachytí efekt dané velikosti s požadovanou ' +
       'pravděpodobností (silou). Výpočet odpovídá funkcím balíčku pwr pro R.' }, box);
     const m = h('div', { class: 'mrizka-2' }, box);
     const pole = {};
@@ -250,10 +256,10 @@ window.Nastroje = (function () {
       if (r.error) { vysl.textContent = r.error; return; }
       const drop = Math.max(0, Math.min(90, parse(pole.drop.el.value) || 0));
       const oslovit = drop ? Math.ceil(r.nTotal / (1 - drop / 100)) : r.nTotal;
-      const skupiny = t.id === 't2' ? ` (${r.n} v každé skupině)` : t.id === 'anova' ? ` (${r.n} v každé z ${q.k} skupin)` : '';
+      const skupiny = t.id === 't2' ? ` (${r.n} v každé skupině)` : t.id === 'anova' ? ` (${r.n} v každé ${zeSkupin(q.k)})` : '';
       h('div', { class: 'velke', text: `N = ${r.nTotal}${skupiny}` }, vysl);
       h('div', { text: `Dosažená síla ${cislo(r.power, 3)} při α = ${cislo(q.alpha, 3).replace(/0+$/, '').replace(/,$/, '')}.` }, vysl);
-      if (drop) h('div', { text: `S rezervou ${cislo(drop, 0)} % na vyřazení oslovit ${oslovit} participantů.` }, vysl);
+      if (drop) h('div', { text: `S rezervou ${cislo(drop, 0)} % na vyřazení je potřeba oslovit ${oslovit} lidí.` }, vysl);
       posledni = { ...q, esText: pole.es.el.value, alphaText: pole.alpha.el.value, powerText: pole.power.el.value,
         drop, zdroj: zdroj.value.trim(), n: r.n, nTotal: r.nTotal, achieved: r.power, oslovit, label: t.label, symbol: t.es };
     }
@@ -292,7 +298,7 @@ window.Nastroje = (function () {
       `α = ${p.alpha}, požadovaná síla ${p.power}${t && t.needs.includes('k') ? `, počet skupin ${p.k}` : ''}` +
       `${t && t.needs.includes('u') ? `, testované prediktory ${p.u}` : ''}${t && t.needs.includes('df') ? `, df = ${p.df}` : ''}.`,
       `Potřebná velikost vzorku N = ${r.nTotal}${p.test === 't2' || p.test === 'anova' ? ` (${r.n} ve skupině)` : ''}, dosažená síla ${cislo(r.achieved, 3)}.`];
-    if (+p.drop) casti.push(`S rezervou ${p.drop} % na vyřazení oslovit ${r.oslovit} participantů.`);
+    if (+p.drop) casti.push(`S rezervou ${p.drop} % na vyřazení je potřeba oslovit ${r.oslovit} lidí.`);
     h('p', { text: casti.join(' ') }, s);
     h('p', { class: 'meta', text: 'Výpočet odpovídá funkcím balíčku pwr pro R (Champely, 2020).' }, s);
     return s;
@@ -320,7 +326,7 @@ window.Nastroje = (function () {
     const out = [];
     const otevrena = OTEVRENA_SLOVA.has(prvni) || /^jak/.test(prvni) || /^kter/.test(prvni) || OTEVRENE_DVOJICE.includes(dvojice);
     if (NAVODNE_ZACATKY.includes(prvni) || NAVODNE_SLOVA.some((s) => male.includes(s))) out.push('Možná návodná otázka: napovídá odpověď.');
-    else if (!otevrena && t.endsWith('?')) out.push('Možná uzavřená otázka: dá se na ni odpovědět ano, nebo ne. Zkuste začít Jak, Co nebo Popište.');
+    else if (!otevrena && t.endsWith('?')) out.push('Možná uzavřená otázka: dá se na ni odpovědět ano, nebo ne. Zkuste začít slovem „Jak“, „Co“ nebo „Popište“.');
     if ((t.match(/\?/g) || []).length > 1 || /\s(a|nebo)\s+(jak\S*|co|proč|kdy|kde|kdo|kter\S*|čím)\s/.test(male)) {
       out.push('Možná dvě otázky v jedné.');
     }
@@ -331,8 +337,8 @@ window.Nastroje = (function () {
     const data = JSON.parse(JSON.stringify(CL.stav[v].s || { o: [{ q: '', d: '' }] }));
     if (!data.o.length) data.o.push({ q: '', d: '' });
     const box = h('div');
-    h('p', { class: 'poznamka', text: 'Hlavní otázky pište po jedné, doplňující otázky pod ni, každou na nový řádek. Upozornění pod ' +
-      'otázkami jsou jen odhad podle prvních slov otázky, rozhodnout musíte sami.' }, box);
+    h('p', { class: 'poznamka', text: 'Hlavní otázky pište po jedné, doplňující otázky pod každou z nich, každou na nový řádek. Upozornění pod ' +
+      'otázkami jsou jen odhad podle prvních slov otázky, rozhodnutí je na vás.' }, box);
     const souhrn = h('p', { class: 'vysledek', role: 'status' }, box);
     const seznam = h('div', {}, box);
     const tl = h('div', { class: 'dialog-tlacitka' }, box);
@@ -414,7 +420,7 @@ window.Nastroje = (function () {
     ['Byla už pro tuto studii sebrána nějaká data?', 'Have any data been collected for this study already?'],
     ['Jaká je hlavní výzkumná otázka nebo testovaná hypotéza?', "What's the main question being asked or hypothesis being tested in this study?"],
     ['Popište hlavní závislé proměnné a jak je budete měřit.', 'Describe the key dependent variable(s) specifying how they will be measured.'],
-    ['Kolik podmínek bude a do kterých budou participanti zařazeni?', 'How many and which conditions will participants be assigned to?'],
+    ['Kolik bude podmínek a jak se do nich rozdělí vzorek?', 'How many and which conditions will participants be assigned to?'],
     ['Popište přesně, jaké analýzy provedete k hlavní otázce nebo hypotéze.', 'Specify exactly which analyses you will conduct to examine the main question/hypothesis.'],
     ['Popište přesně, jak určíte a ošetříte odlehlé hodnoty a podle jakých pravidel vyřadíte pozorování.',
       'Describe exactly how outliers will be defined and handled, and your precise rule(s) for excluding observations.'],
@@ -477,7 +483,7 @@ window.Nastroje = (function () {
       let n = 0;
       z.forEach((t, i) => { if (t && !odp[i].trim()) { odp[i] = t; tas[i].value = t; n++; } });
       uloz();
-      CL.zprava(n ? `Doplněno z listu: ${n} odpovědí.` : 'V listu není nic, čím by šly prázdné odpovědi doplnit.', !n);
+      CL.zprava(n ? `Doplněno z listu: ${n} ${n === 1 ? 'odpověď' : n <= 4 ? 'odpovědi' : 'odpovědí'}.` : 'V listu není nic, čím by šly prázdné odpovědi doplnit.', !n);
     });
     const kopiruj = async (en) => {
       const text = PREREG.map(([cz, e], i) => `${i + 1}) ${en ? e : cz}\n${odp[i] || ''}`).join('\n\n');
@@ -529,9 +535,9 @@ window.Nastroje = (function () {
     const data = JSON.parse(JSON.stringify(CL.stav[v].m || { n: [prazdnyNastroj()] }));
     if (!data.n.length) data.n.push(prazdnyNastroj());
     const box = h('div');
-    h('p', { class: 'poznamka', text: 'Ke každému nástroji vyplňte, co měří a odkud je. Tlačítko Načíst citaci pošle jen DOI na ' +
-      'api.crossref.org a vrátí citaci podle APA 7. Citaci vždy zkontrolujte podle článku: Crossref někdy uvádí rok online vydání ' +
-      'a chybí v ní ročník nebo stránky.' }, box);
+    h('p', { class: 'poznamka', text: 'Ke každému nástroji vyplňte, co měří a odkud je. Tlačítko „Načíst citaci z DOI“ pošle jen DOI ' +
+      'na api.crossref.org a vrátí citaci podle APA 7. Citaci vždy zkontrolujte podle článku: Crossref někdy uvádí rok online ' +
+      'vydání a v citaci chybí ročník nebo stránky.' }, box);
     const seznam = h('div', {}, box);
     const tl = h('div', { class: 'dialog-tlacitka' }, box);
     const pridat = h('button', { type: 'button', text: 'Přidat nástroj' }, tl);

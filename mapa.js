@@ -218,7 +218,7 @@ window.Mapa = (function () {
     const napoveda = h('p', { class: 'mapa-napoveda', role: 'status' }, box);
     const tl = h('div', { class: 'dialog-tlacitka' }, box);
     const hotovo = h('button', { type: 'button', class: 'hlavni', text: 'Hotovo' }, tl);
-    const doPole = h('button', { type: 'button', text: 'Vložit pojmy do pole Co zatím vidím' }, tl);
+    const doPole = h('button', { type: 'button', text: 'Vložit pojmy do pole „Co zatím vidím“' }, tl);
     const smazatVse = h('button', { type: 'button', text: 'Smazat celou mapu' }, tl);
 
     const najdi = (id) => m.u.find((p) => p.i === id);
@@ -517,10 +517,10 @@ window.Mapa = (function () {
       if (vstup) zavriVstup(true);
       const pole = N.polePodleKlice(v, /^Výklad 1\.1/);
       if (!pole || !m.u.length) return;
-      if (N.hodnota(v, pole) && !confirm('Pole Co zatím vidím už je vyplněné. Přepsat ho pojmy z mapy?')) return;
+      if (N.hodnota(v, pole) && !confirm('Pole „Co zatím vidím“ už je vyplněné. Přepsat ho pojmy z mapy?')) return;
       CL.nastavText(v, pole.id, osnova(m));
       N.zavri();
-      CL.zprava('Pojmy z mapy jsou v poli Co zatím vidím.');
+      CL.zprava('Pojmy z mapy jsou v poli „Co zatím vidím“.');
     });
 
     const d = document.getElementById('nastroj-dialog');

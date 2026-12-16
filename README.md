@@ -3,8 +3,8 @@
 Webová verze listu „Metodologický checklist“ ve dvou verzích: kvantitativní a kvalitativní výzkum.
 List se vyplňuje jako webový formulář. Vytiskne se jako dvojstrana A4 v podobě papírového listu, za ní přílohy.
 
-Vše, co student vyplní, je uložené v odkazu za znakem `#`, v úložišti jeho prohlížeče a v souboru, který si může uložit.
-Část odkazu za `#` prohlížeč na server neposílá a stránka nic neodesílá. Jediná výjimka je tlačítko Načíst citaci
+Vše vyplněné je uložené v odkazu za znakem `#`, v úložišti prohlížeče a v souboru, který si lze uložit.
+Část odkazu za `#` prohlížeč na server neposílá a stránka nic neodesílá. Jediná výjimka je tlačítko „Načíst citaci z DOI“
 u měřicích nástrojů: pošle zadané DOI na api.crossref.org.
 
 Autor listu: Mgr. Martin Máčel.
@@ -12,10 +12,11 @@ Autor listu: Mgr. Martin Máčel.
 ## Co stránka umí
 
 - Průvodce po krocích: list po částech s krátkým vysvětlením. Volí se v úvodním upozornění (průvodce, nebo celý list)
-  a přepíná přepínačem Průvodce v liště.
+  a dá se přepnout přepínačem „Průvodce“ v liště.
 - Komentáře k polím a bodům checklistu (vedoucí i autor/ka listu), odpovědi, návrhy nového znění, vyřešení.
   Komentáře jsou součástí odkazu. Když přijde odkaz ke stejnému listu, stránka nabídne sloučení komentářů
   a ukáže, co se od poslední návštěvy změnilo.
+- Čas poslední změny listu v liště. Při slučování stránka ukáže čas obou verzí a označí novější.
 - Odkaz na obě verze listu najednou (Soubor a odkazy → Zkopírovat odkaz na obě verze), například pro ukázku
   vyplněného listu. Když člověk otevře odkaz k jinému listu, než má rozpracovaný v prohlížeči, jeho koncept
   zůstane uložený a stránka ho na to upozorní.
@@ -28,8 +29,8 @@ Autor listu: Mgr. Martin Máčel.
   a délky rozhovorů (kvalitativní verze).
 - Harmonogram jako Ganttův diagram s termínem odevzdání, plánování dopředu i zpětně od termínu (obě verze).
 - Koncept předregistrace s otázkami AsPredicted 2.00 a měřicí nástroje s citací z DOI (kvantitativní verze).
-- Simulační síla testu z DAGu (kvantitativní verze): u každé šipky standardizované β, u měřených proměnných reliabilita.
-  Stránka podle DAGu simuluje data, počítá lineární regresi z listu, hledá N pro požadovanou sílu a ukáže zkreslení
+- Simulace síly testu z DAGu (kvantitativní verze): u každé šipky standardizované β, u měřených proměnných reliabilita.
+  Stránka podle DAGu simuluje data, počítá v nich lineární regresi, hledá N pro požadovanou sílu a ukáže zkreslení
   odhadu proti skutečnému celkovému vlivu. Ověřeno proti simulaci v R (lm) a proti pwr.
 
 ## Soubory
@@ -37,8 +38,8 @@ Autor listu: Mgr. Martin Máčel.
 - `index.html`, `style.css`: stránka.
 - `app.js`: stav listu, odkaz, ukládání a slučování. `formular.js`: webový formulář. `tisk.js`: tisková podoba.
   `komentare.js`: komentáře. `nastroje.js`: nástroje. `power.js`: výpočty síly testu. `dag.js`: kreslení DAGu.
-  `mapa.js`: tematická mapa. `harmonogram.js`: odhad časové náročnosti a Ganttův diagram. `simulace.js`: simulační
-  síla testu z DAGu. `pruvodce.js`: průvodce po krocích.
+  `mapa.js`: tematická mapa. `harmonogram.js`: odhad časové náročnosti a Ganttův diagram. `simulace.js`: simulace
+  síly testu z DAGu. `pruvodce.js`: průvodce po krocích.
 - `list_data.js`: rozvržení a texty listu, generované z předlohy listu v PowerPointu. Ručně se needituje.
 - `dagitty/`: editor DAGitty 3.1 beze změn (podrobnosti v `dagitty/ZDROJ.txt`).
 

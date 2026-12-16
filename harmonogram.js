@@ -140,7 +140,8 @@ window.Harmonogram = (function () {
       let t = `Poslední fáze končí ${datumCz(konec)}.`;
       if (platny(data.o)) {
         const rozdil = Math.round((naDen(data.o) - konec) / DEN);
-        t += rozdil >= 0 ? ` Do odevzdání zbývá rezerva ${rozdil} dní.` : ` To je ${-rozdil} dní po termínu odevzdání.`;
+        t += rozdil >= 0 ? ` Do odevzdání zbývá rezerva ${tvar(rozdil, 'den', 'dny', 'dní')}.` :
+          ` To je ${tvar(-rozdil, 'den', 'dny', 'dní')} po termínu odevzdání.`;
       }
       souhrn.textContent = t;
     }
@@ -223,6 +224,12 @@ window.Harmonogram = (function () {
     return [Math.min(a, b), Math.max(a, b)];
   };
   const fmt = ([a, b]) => (Math.round(a) === Math.round(b) ? `${Math.round(a)}` : `${Math.round(a)}–${Math.round(b)}`);
+  // číslo (nebo rozsah „a–b“) se správným tvarem slova podle posledního čísla: 1 týden, 3 týdny, 5 týdnů
+  const tvar = (cislo, jeden, dva, pet) => {
+    const n = +String(cislo).split('–').pop();
+    return `${cislo} ${n === 1 ? jeden : n >= 2 && n <= 4 ? dva : pet}`;
+  };
+  const TYDNY = ['týden', 'týdny', 'týdnů'], HODINY = ['hodina', 'hodiny', 'hodin'], PRI = ['hodině', 'hodinách', 'hodinách'];
 
   function spocitej(o) {
     const n = rozsah(o.ucast), d = rozsah(o.delka), pr = rozsah(o.priprava) || [0, 0], f = rozsah(o.prepis), an = rozsah(o.analyza);
@@ -313,11 +320,12 @@ window.Harmonogram = (function () {
         else bunky[x.id].textContent = '';
       }
       vysl.innerHTML = '';
-      h('div', { class: 'velke', text: `${fmt(r.hodiny)} hodin práce` }, vysl);
+      h('div', { class: 'velke', text: `${tvar(fmt(r.hodiny), ...HODINY)} práce` }, vysl);
       if (r.tydne && r.tydne[0]) {
         const pr = [r.hodiny[0] / r.tydne[1], r.hodiny[1] / r.tydne[0]];
-        h('div', { text: `Při ${fmt(r.tydne)} hodinách týdně je to ${fmt(pr)} týdnů práce` +
-          (r.cekani[1] ? `, k tomu ${fmt(r.cekani)} týdnů čekání (komise, nábor, připomínky). Celkem ${fmt([pr[0] + r.cekani[0], pr[1] + r.cekani[1]])} týdnů.` : '.') }, vysl);
+        h('div', { text: `Při ${tvar(fmt(r.tydne), ...PRI)} týdně je to ${tvar(fmt(pr), ...TYDNY)} práce` +
+          (r.cekani[1] ? `, k tomu ${tvar(fmt(r.cekani), ...TYDNY)} čekání (komise, nábor, připomínky). ` +
+            `Celkem ${tvar(fmt([pr[0] + r.cekani[0], pr[1] + r.cekani[1]]), ...TYDNY)}.` : '.') }, vysl);
       } else {
         h('div', { text: 'Doplňte, kolik hodin týdně můžete práci věnovat, a odhad se převede na týdny.' }, vysl);
       }
@@ -380,9 +388,10 @@ window.Harmonogram = (function () {
       const o = CL.stav[v].od;
       if (!o) { od.textContent = ''; return; }
       const r = spocitej(o);
-      od.textContent = `Odhad časové náročnosti: ${fmt(r.hodiny)} hodin práce` +
-        (r.tydne && r.tydne[0] ? `, při ${fmt(r.tydne)} hodinách týdně ${fmt([r.hodiny[0] / r.tydne[1], r.hodiny[1] / r.tydne[0]])} týdnů` : '') +
-        (r.cekani[1] ? ` a ${fmt(r.cekani)} týdnů čekání.` : '.');
+      od.textContent = `Odhad časové náročnosti: ${tvar(fmt(r.hodiny), ...HODINY)} práce` +
+        (r.tydne && r.tydne[0] ? `, při ${tvar(fmt(r.tydne), ...PRI)} týdně ` +
+          `${tvar(fmt([r.hodiny[0] / r.tydne[1], r.hodiny[1] / r.tydne[0]]), ...TYDNY)}` : '') +
+        (r.cekani[1] ? ` a ${tvar(fmt(r.cekani), ...TYDNY)} čekání.` : '.');
     }
   }
 
@@ -425,8 +434,8 @@ window.Harmonogram = (function () {
     const parametry = [o.ucast && `participanti: ${o.ucast}`, o.delka && `délka rozhovoru: ${o.delka} min`,
       o.priprava && `domluva a cesta: ${o.priprava} h na rozhovor`, o.prepis && `přepis: ${o.prepis} h na hodinu nahrávky`,
       o.analyza && `analýza: ${o.analyza} h na přepis`, o.tydne && `${o.tydne} h týdně`].filter(Boolean).join('; ');
-    h('p', { text: `Celkem ${fmt(r.hodiny)} hodin práce${r.cekani[1] ? ` a ${fmt(r.cekani)} týdnů čekání` : ''}. Vstupy: ${parametry}.` }, s);
-    h('p', { class: 'meta', text: 'Doba přepisu podle Coolican (2024, s. 340).' }, s);
+    h('p', { text: `Celkem ${tvar(fmt(r.hodiny), ...HODINY)} práce${r.cekani[1] ? ` a ${tvar(fmt(r.cekani), ...TYDNY)} čekání` : ''}. Vstupy: ${parametry}.` }, s);
+    h('p', { class: 'meta', text: 'Doba přepisu podle Coolicana (2024, s. 340).' }, s);
     return s;
   }
 

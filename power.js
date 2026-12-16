@@ -481,7 +481,7 @@
 
   function check(q, forN) {
     if (!byId[q.test]) return 'Neznámý typ testu.';
-    if (!(q.es > 0) && !(q.es === 0 && !forN)) return 'Velikost účinku musí být kladné číslo.';
+    if (!(q.es > 0) && !(q.es === 0 && !forN)) return 'Velikost efektu musí být kladné číslo.';
     if (q.test === 'r' && q.es >= 1) return 'Korelace r musí být menší než 1.';
     if (!(q.alpha > 0 && q.alpha <= 0.5)) return 'Hladina α musí ležet v intervalu (0; 0,5].';
     if (q.test === 'anova' && !(isInt(q.k) && q.k >= 2)) return 'Počet skupin k musí být celé číslo alespoň 2.';
@@ -492,7 +492,7 @@
     } else {
       const m = minN(q);
       if (!(q.n >= m && isFinite(q.n))) {
-        return 'Rozsah vzorku musí být alespoň ' + m + (q.test === 't2' || q.test === 'anova' ? ' na skupinu.' : '.');
+        return 'Velikost vzorku musí být alespoň ' + m + (q.test === 't2' || q.test === 'anova' ? ' na skupinu.' : '.');
       }
     }
     return null;
@@ -520,7 +520,7 @@
     let lo = minN(q), hi = lo, pw = f(hi);
     if (!(pw >= target)) {
       while (!(pw >= target)) {
-        if (hi >= N_MAX) return { error: 'Potřebný rozsah vzorku přesahuje 1 000 000.' };
+        if (hi >= N_MAX) return { error: 'Potřebná velikost vzorku přesahuje 1 000 000.' };
         lo = hi;
         hi = Math.min(2 * hi, N_MAX);
         pw = f(hi);

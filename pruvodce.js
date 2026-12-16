@@ -14,7 +14,7 @@ window.Pruvodce = (function () {
   const harmonogram = (b) => b.classList.contains('harmonogram-cast');
   const dag = (b) => b.classList.contains('dag-karta') && !b.classList.contains('mapa-karta');
   const ODESLANI = 'Harmonogram je nepovinný: rozvrhne fáze práce do termínu odevzdání. Nakonec klikněte nahoře na ' +
-    'Zkopírovat odkaz a odkaz pošlete vedoucím. Uložte si ho i sami, list je jen v odkazu a v tomto prohlížeči.';
+    '„Zkopírovat odkaz“ a odkaz pošlete vedoucím. Uložte si ho i pro sebe: list je jen v odkazu a v tomto prohlížeči.';
 
   const KROKY = {
     q: [
@@ -56,8 +56,8 @@ window.Pruvodce = (function () {
       { zacatek: obsahuje('kf7vl'), nazev: 'Data a záznam',
         text: 'Jaká data budete sbírat a jak je zaznamenáte. Scénář rozhovoru připravíte tlačítkem u řádku Data.' },
       { zacatek: obsahuje('nwoxw'), nazev: 'Design a analýza',
-        text: 'Vyberte design, napište, proč právě tento a podle kterého zavedeného postupu budete analyzovat, a jak ' +
-          'zajistíte kvalitu.' },
+        text: 'Vyberte design a napište, proč právě tento, podle kterého zavedeného postupu budete analyzovat ' +
+          'a jak zajistíte kvalitu.' },
       { zacatek: obsahuje('pg6lv'), nazev: 'Co vidíte v datech',
         text: 'Tato pole vyplníte během analýzy: hlavní témata, výpovědi, které do nich nesedí, kam se závěry dají ' +
           'přenést a co chcete probrat s vedoucími.' },
