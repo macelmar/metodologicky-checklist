@@ -222,11 +222,15 @@ window.Komentare = (function () {
     const form = document.getElementById('formular');
     const v = CL.aktivni;
     const zaklad = form.getBoundingClientRect().top;
-    const karty = [...sloupec.children].map((el) => {
+    const karty = [];
+    for (const el of sloupec.children) {
       const k = kotva(v, el.dataset.kotva);
-      const y = k ? k.getBoundingClientRect().top - zaklad : 0;
-      return { el, y };
-    }).sort((a, b) => a.y - b.y);
+      // prvek skrytý průvodcem: karta se schová, ostatní se nerozhodí
+      const skryty = k && k.offsetParent === null;
+      el.style.display = skryty ? 'none' : '';
+      if (!skryty) karty.push({ el, y: k ? k.getBoundingClientRect().top - zaklad : 0 });
+    }
+    karty.sort((a, b) => a.y - b.y);
     // aktivní karta stojí přesně u svého prvku, ostatní se odsunou nahoru a dolů
     let dole = 0;
     for (const k of karty) {

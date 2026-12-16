@@ -11,6 +11,8 @@ Autor listu: Mgr. Martin Máčel.
 
 ## Co stránka umí
 
+- Průvodce po krocích: list po částech s krátkým vysvětlením. Volí se v úvodním upozornění (průvodce, nebo celý list)
+  a přepíná přepínačem Průvodce v liště.
 - Komentáře k polím a bodům checklistu (vedoucí i autor/ka listu), odpovědi, návrhy nového znění, vyřešení.
   Komentáře jsou součástí odkazu. Když přijde odkaz ke stejnému listu, stránka nabídne sloučení komentářů
   a ukáže, co se od poslední návštěvy změnilo.
@@ -36,7 +38,7 @@ Autor listu: Mgr. Martin Máčel.
 - `app.js`: stav listu, odkaz, ukládání a slučování. `formular.js`: webový formulář. `tisk.js`: tisková podoba.
   `komentare.js`: komentáře. `nastroje.js`: nástroje. `power.js`: výpočty síly testu. `dag.js`: kreslení DAGu.
   `mapa.js`: tematická mapa. `harmonogram.js`: odhad časové náročnosti a Ganttův diagram. `simulace.js`: simulační
-  síla testu z DAGu.
+  síla testu z DAGu. `pruvodce.js`: průvodce po krocích.
 - `list_data.js`: rozvržení a texty listu, generované z předlohy listu v PowerPointu. Ručně se needituje.
 - `dagitty/`: editor DAGitty 3.1 beze změn (podrobnosti v `dagitty/ZDROJ.txt`).
 

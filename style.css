@@ -29,7 +29,6 @@ button:focus-visible, summary:focus-visible { outline: 2px solid #4F8AB8; outlin
 .lista-radek { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; max-width: 1240px; margin: 0 auto; }
 .lista-radek.nastrojova { gap: 8px; margin-top: 8px; }
 .lista h1 { font-size: 21px; margin: 0; }
-.verze-listu { font-size: 12px; font-weight: normal; color: var(--slate); margin-left: 6px; }
 .prepinac { display: flex; gap: 4px; border: 0; margin: 0; padding: 0; }
 .prepinac label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #B5BFC7;
   border-radius: 999px; cursor: pointer; font-size: 14px; }
@@ -313,3 +312,20 @@ html.nahled .obsah, html.nahled .paticka { display: none; }
 .chyba-text { color: var(--red, #D22D40); }
 .sim-graf { display: block; width: 100%; max-width: 560px; height: auto; margin: 10px 0 4px; }
 .prilohy .sim-graf { max-width: 480px; }
+
+/* průvodce po krocích (pruvodce.js) */
+.pruvodce-skryto { display: none !important; }
+.prepinac { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.pruvodce { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 10px;
+  padding: 12px 18px 14px; margin: 0 0 16px; }
+.pruvodce h2 { margin: 6px 0 4px; font-size: 20px; color: var(--navy); }
+.pruvodce p { margin: 0 0 12px; max-width: 70ch; line-height: 1.45; }
+.pruvodce-hlava { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; color: var(--slate); }
+.pruvodce-tecky { display: inline-flex; gap: 6px; }
+button.pruvodce-tecka { width: 13px; height: 13px; padding: 0; border-radius: 50%; border: 1.5px solid var(--navy); background: #fff; }
+button.pruvodce-tecka.aktivni { background: var(--navy); }
+.pruvodce-vypnout { margin-left: auto; font-size: 13px; }
+.pruvodce-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.pruvodce-dole { border-left-color: var(--line); margin: 16px 0 0; }
+.uvod-volba { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 4px; }
+.uvod-volba h3 { font-size: 16px; color: var(--navy); margin: 10px 0 4px; }

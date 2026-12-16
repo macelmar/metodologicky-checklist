@@ -546,7 +546,6 @@ window.CL = (function () {
 
   async function start() {
     document.getElementById('nazev-listu').textContent = D.nazev;
-    document.getElementById('verze-listu').textContent = `verze listu ${D.verze}`;
     for (const m of moduly) if (m.init) m.init();
     document.querySelectorAll('input[name="verze"]').forEach((r) => r.addEventListener('change', () => prepniVerzi(r.value, true)));
     document.getElementById('odkaz').addEventListener('click', zkopirujOdkaz);
