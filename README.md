@@ -36,7 +36,8 @@ Autor listu: Mgr. Martin Máčel.
 - `list_data.js`: rozvržení a texty listu, generované z předlohy listu v PowerPointu. Ručně se needituje.
 - `dagitty/`: editor DAGitty 3.1 beze změn (podrobnosti v `dagitty/ZDROJ.txt`).
 
-Odkaz `?verze=kvanti` nebo `?verze=kvali` otevře rovnou danou verzi listu.
+Odkaz `?verze=kvanti` nebo `?verze=kvali` otevře rovnou danou verzi listu. Odkaz `?ukazka` otevře ukázku vyplněného
+listu v obou verzích (smyšlené studentky Bára a Tereza); obsah je v `ukazka.txt`.
 
 ## Zdroje
 

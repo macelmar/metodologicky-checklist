@@ -526,6 +526,23 @@ window.CL = (function () {
     dlg.querySelector('.zrusit').onclick = () => dlg.close();
   }
 
+  /** Krátký odkaz ?ukazka: načte ukázku vyplněného listu (obě verze) ze souboru ukazka.txt a dá ji do odkazu za #.
+      Odkaz s # má přednost, aby se úpravy ukázky po obnovení stránky neztratily. */
+  async function ukazka() {
+    const parametry = new URLSearchParams(location.search);
+    if (!parametry.has('ukazka') || location.hash.length > 1) return;
+    try {
+      const r = await fetch('ukazka.txt', { cache: 'no-cache' });
+      if (!r.ok) throw new Error(r.status);
+      const kod = (await r.text()).trim();
+      parametry.delete('ukazka');
+      const zbytek = parametry.toString();
+      history.replaceState(null, '', location.pathname + (zbytek ? '?' + zbytek : '') + '#' + kod);
+    } catch (_) {
+      zprava('Ukázku vyplněného listu se nepodařilo načíst.', true);
+    }
+  }
+
   async function start() {
     document.getElementById('nazev-listu').textContent = D.nazev;
     document.getElementById('verze-listu').textContent = `verze listu ${D.verze}`;
@@ -555,6 +572,7 @@ window.CL = (function () {
     window.addEventListener('beforeprint', () => emit('tisk-pred', aktivni));
     window.addEventListener('afterprint', () => emit('tisk-po', aktivni));
     await nactiZProhlizece();
+    await ukazka();
     const posledni = lsGet('posledni') || 'q';
     const param = { kvali: 'k', kvanti: 'q' }[new URLSearchParams(location.search).get('verze')];
     if (!(await nactiZOdkazu())) prepniVerzi(param || (posledni === 'k' ? 'k' : 'q'), !location.hash);
