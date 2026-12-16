@@ -20,6 +20,7 @@ button:hover { background: var(--tint); }
 button.hlavni { background: var(--navy); border-color: var(--navy); color: #fff; }
 button.hlavni:hover { background: #0D4A70; }
 button.odkazove { border-color: transparent; background: transparent; text-decoration: underline; padding: 7px 6px; }
+a.odkazove { color: inherit; font: 14px var(--font); padding: 7px 6px; align-self: center; }
 button.male { font-size: 12.5px; padding: 3px 9px; }
 button:focus-visible, summary:focus-visible { outline: 2px solid #4F8AB8; outline-offset: 2px; }
 
