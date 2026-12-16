@@ -300,3 +300,15 @@ html.nahled .obsah, html.nahled .paticka { display: none; }
   #tisk .verze.aktivni .page:last-of-type { break-after: auto; }
   .prilohy { box-shadow: none; margin: 0; break-before: page; }
 }
+
+/* simulace síly testu z DAGu */
+.simulace h3 { font-size: 15px; color: var(--navy); margin: 14px 0 6px; }
+.sim-mrizka { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 28px; }
+.sim-tabulka { border-collapse: collapse; width: 100%; font-size: 14px; }
+.sim-tabulka th { text-align: left; font-weight: 600; color: var(--slate); font-size: 12.5px; padding: 2px 6px; }
+.sim-tabulka td { padding: 3px 6px; border-bottom: 1px solid #E1E6EA; vertical-align: middle; }
+#nastroj-obsah .sim-tabulka input[type=text] { width: 5.5em; }
+.sim-hlaseni p { margin: 6px 0; }
+.chyba-text { color: var(--red, #D22D40); }
+.sim-graf { display: block; width: 100%; max-width: 560px; height: auto; margin: 10px 0 4px; }
+.prilohy .sim-graf { max-width: 480px; }

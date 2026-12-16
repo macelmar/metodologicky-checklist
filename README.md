@@ -26,13 +26,17 @@ Autor listu: Mgr. Martin Máčel.
   a délky rozhovorů (kvalitativní verze).
 - Harmonogram jako Ganttův diagram s termínem odevzdání, plánování dopředu i zpětně od termínu (obě verze).
 - Koncept předregistrace s otázkami AsPredicted 2.00 a měřicí nástroje s citací z DOI (kvantitativní verze).
+- Simulační síla testu z DAGu (kvantitativní verze): u každé šipky standardizované β, u měřených proměnných reliabilita.
+  Stránka podle DAGu simuluje data, počítá lineární regresi z listu, hledá N pro požadovanou sílu a ukáže zkreslení
+  odhadu proti skutečnému celkovému vlivu. Ověřeno proti simulaci v R (lm) a proti pwr.
 
 ## Soubory
 
 - `index.html`, `style.css`: stránka.
 - `app.js`: stav listu, odkaz, ukládání a slučování. `formular.js`: webový formulář. `tisk.js`: tisková podoba.
   `komentare.js`: komentáře. `nastroje.js`: nástroje. `power.js`: výpočty síly testu. `dag.js`: kreslení DAGu.
-  `mapa.js`: tematická mapa. `harmonogram.js`: odhad časové náročnosti a Ganttův diagram.
+  `mapa.js`: tematická mapa. `harmonogram.js`: odhad časové náročnosti a Ganttův diagram. `simulace.js`: simulační
+  síla testu z DAGu.
 - `list_data.js`: rozvržení a texty listu, generované z předlohy listu v PowerPointu. Ručně se needituje.
 - `dagitty/`: editor DAGitty 3.1 beze změn (podrobnosti v `dagitty/ZDROJ.txt`).
 

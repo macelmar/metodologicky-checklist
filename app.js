@@ -8,8 +8,9 @@ window.CL = (function () {
   const D = window.LIST_DATA;
   const NAZEV = { q: 'Kvantitativní výzkum', k: 'Kvalitativní výzkum' };
   const LS = 'pruvodce-checklist:';
-  // data nástrojů: síla testu, scénář, předregistrace, měřicí nástroje, tematická mapa, odhad délky, harmonogram
-  const DATA_KLICE = ['p', 's', 'r', 'm', 'tm', 'od', 'gt'];
+  // data nástrojů: síla testu, scénář, předregistrace, měřicí nástroje, tematická mapa, odhad délky, harmonogram,
+  // simulace síly testu z DAGu
+  const DATA_KLICE = ['p', 's', 'r', 'm', 'tm', 'od', 'gt', 'sp'];
 
   const stav = { q: prazdny(), k: prazdny() };
   const prvky = { q: new Map(), k: new Map() };   // id → prvek z list_data.js (pole, řádek, políčko, DAG)
