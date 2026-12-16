@@ -200,6 +200,33 @@ table.tabulka { border-collapse: collapse; width: 100%; font-size: 13px; }
 table.tabulka th, table.tabulka td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; vertical-align: top; }
 .nastroj-karta { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 12px; margin: 10px 0; }
 
+/* tematická mapa a harmonogram */
+.mapa-svg, .gantt-svg { display: block; width: 100%; height: auto; margin-top: 8px; font-family: var(--font); }
+.mapa-karta .dag-prazdny, .gantt-prazdny { padding: 12px 4px; text-align: left; }
+.mapa-karta .mapa-svg { cursor: pointer; }
+dialog.mapa-dialog #nastroj-obsah { flex: 1; min-height: 0; display: flex; }
+.mapa-editor { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+.mapa-lista { display: flex; flex-wrap: nowrap; gap: 16px; align-items: center; margin: 2px 0 6px; font-size: 13px; min-height: 32px;
+  overflow-x: auto; white-space: nowrap; }
+.mapa-skupina { display: flex; flex: none; gap: 4px; align-items: center; }
+.mapa-skupina > span { color: var(--slate); margin-right: 3px; }
+.mapa-lista button { font-size: 13px; padding: 3px 9px; }
+.mapa-lista button[aria-pressed=true]:not(.mapa-barva) { background: var(--navy); border-color: var(--navy); color: #fff; }
+.mapa-lista button:disabled { opacity: 0.45; cursor: default; }
+.mapa-lista .mapa-barva { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #9AAFBC; }
+.mapa-lista .mapa-barva[aria-pressed=true] { box-shadow: 0 0 0 2px #E0A100; }
+#nastroj-obsah .mapa-lista input[type=text] { width: 190px; padding: 4px 7px; font-size: 13px; }
+.mapa-napoveda { font-size: 12.5px; margin: 6px 0 0; min-height: 1.45em; }
+.mapa-platno { flex: 1; min-height: 280px; overflow: auto; position: relative; border: 1px solid #C8CED3; border-radius: 6px; outline: none;
+  background: #fff radial-gradient(#DCE2E7 1px, transparent 1px) 0 0 / 20px 20px; }
+.mapa-platno:focus-visible { box-shadow: 0 0 0 2px #9AAFBC; }
+.mapa-edit-svg { display: block; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+#nastroj-obsah input.mapa-vstup[type=text] { position: absolute; width: 220px; z-index: 2; font: bold 14px var(--font); padding: 6px 8px;
+  border: 2px solid var(--navy); border-radius: 6px; box-shadow: 0 2px 8px rgba(0, 30, 50, 0.25); }
+.odhad-souhrn { font-size: 14px; margin: 4px 0 8px; }
+#nastroj-obsah table input[type=text], #nastroj-obsah table input[type=date] { width: 100%; }
+.prilohy svg { width: 100%; height: auto; }
+
 /* ---------- tisková podoba: poloha a velikost tvarů v palcích jako v pptx ---------- */
 #tisk { position: absolute; left: -30000px; top: 0; visibility: hidden; }
 html.nahled #tisk { position: static; visibility: visible; zoom: var(--z); padding: 20px 0 40px; }

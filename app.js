@@ -7,7 +7,8 @@ window.CL = (function () {
   const D = window.LIST_DATA;
   const NAZEV = { q: 'Kvantitativní výzkum', k: 'Kvalitativní výzkum' };
   const LS = 'pruvodce-checklist:';
-  const DATA_KLICE = ['p', 's', 'r', 'm'];        // data nástrojů: síla testu, scénář, předregistrace, měřicí nástroje
+  // data nástrojů: síla testu, scénář, předregistrace, měřicí nástroje, tematická mapa, odhad délky, harmonogram
+  const DATA_KLICE = ['p', 's', 'r', 'm', 'tm', 'od', 'gt'];
 
   const stav = { q: prazdny(), k: prazdny() };
   const prvky = { q: new Map(), k: new Map() };   // id → prvek z list_data.js (pole, řádek, políčko, DAG)
@@ -20,7 +21,8 @@ window.CL = (function () {
   let videnoKlic = null, videnoPred = null;       // snímek „naposledy viděno“ pro zvýraznění změn
 
   function prazdny() {
-    return { i: '', t: {}, c: new Set(), g: '', k: [], p: null, s: null, r: null, m: null, cizi: { t: {}, c: [] } };
+    return { i: '', t: {}, c: new Set(), g: '', k: [], p: null, s: null, r: null, m: null, tm: null, od: null, gt: null,
+      cizi: { t: {}, c: [] } };
   }
   const noveId = (n = 8) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 

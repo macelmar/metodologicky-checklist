@@ -17,6 +17,11 @@ Autor listu: Mgr. Martin Máčel.
 - DAG v editoru DAGitty a sady proměnných ke kontrole podle DAGu.
 - Kalkulačka síly testu (t-testy, korelace, regrese, ANOVA, chí-kvadrát), výsledky stejné jako balíček pwr pro R.
 - Scénář rozhovoru s upozorněním na uzavřené, návodné a dvojité otázky (kvalitativní verze).
+- Tematická mapa, která se kreslí myší: klik do plochy přidá pojem, klik na dva pojmy je spojí. Pojmy i spojení
+  mají barvu, spojení čáru, šipku nebo oboustrannou šipku a popis (kvalitativní verze).
+- Odhad časové náročnosti od rešerše po připomínky vedoucích; rozhovory, přepis a analýzu dopočítá z počtu
+  a délky rozhovorů (kvalitativní verze).
+- Harmonogram jako Ganttův diagram s termínem odevzdání, plánování dopředu i zpětně od termínu (obě verze).
 - Koncept předregistrace s otázkami AsPredicted 2.00 a měřicí nástroje s citací z DOI (kvantitativní verze).
 
 ## Soubory
@@ -24,6 +29,7 @@ Autor listu: Mgr. Martin Máčel.
 - `index.html`, `style.css`: stránka.
 - `app.js`: stav listu, odkaz, ukládání a slučování. `formular.js`: webový formulář. `tisk.js`: tisková podoba.
   `komentare.js`: komentáře. `nastroje.js`: nástroje. `power.js`: výpočty síly testu. `dag.js`: kreslení DAGu.
+  `mapa.js`: tematická mapa. `harmonogram.js`: odhad časové náročnosti a Ganttův diagram.
 - `list_data.js`: rozvržení a texty listu, generované z předlohy listu v PowerPointu. Ručně se needituje.
 - `dagitty/`: editor DAGitty 3.1 beze změn (podrobnosti v `dagitty/ZDROJ.txt`).
 
@@ -42,6 +48,8 @@ Champely, S. (2020). *pwr: Basic functions for power analysis* (R package versio
 https://doi.org/10.32614/CRAN.package.pwr
 
 Cohen, J. (1988). *Statistical power analysis for the behavioral sciences* (2nd ed.). Lawrence Erlbaum Associates.
+
+Coolican, H. (2024). *Research methods and statistics in psychology* (8th ed.). Routledge. Doba přepisu rozhovoru: s. 340.
 
 ## Licence
 

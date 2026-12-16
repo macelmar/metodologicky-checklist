@@ -663,6 +663,10 @@ window.Nastroje = (function () {
       const b = h('button', { type: 'button', text: n.text }, box);
       b.addEventListener('click', () => { b.closest('details').open = false; n.akce(CL.aktivni); });
     }
+    for (const n of NASTROJE.filter((x) => x.verze === '*')) {
+      const b = h('button', { type: 'button', text: n.text }, box);
+      b.addEventListener('click', () => { b.closest('details').open = false; n.akce(CL.aktivni); });
+    }
     const b = h('button', { type: 'button', text: 'DAG v editoru DAGitty' }, box);
     b.addEventListener('click', () => { b.closest('details').open = false; otevriEditor(CL.aktivni); });
     if (CL.aktivni === 'k') b.remove();
@@ -673,6 +677,7 @@ window.Nastroje = (function () {
       nastavEditorDialog();
       document.querySelector('#nastroj-dialog .zavrit').addEventListener('click', () => dlg().close());
       for (const n of NASTROJE) {
+        if (!n.kotva) continue;                      // nástroj bez místa v listu (jen v nabídce)
         const id = n.kotva(n.verze);
         if (id) pridejTlacitko(n.verze, id, n.text, () => n.akce(n.verze));
         else console.warn('Nástroj bez místa v listu:', n.text);
@@ -688,5 +693,10 @@ window.Nastroje = (function () {
     },
   });
 
-  return { otevriEditor, analyzaDagu, kontrolaOtazky, kratkaCitace, silaTestu, scenar, predregistrace, mericiNastroje };
+  return {
+    otevriEditor, analyzaDagu, kontrolaOtazky, kratkaCitace, silaTestu, scenar, predregistrace, mericiNastroje,
+    // pro další soubory s nástroji (mapa.js, harmonogram.js)
+    otevri, zavri: () => dlg().close(), najdi, vstupPodle, policko, polePodleKlice, hodnota, cislo, parse,
+    registruj: (n) => NASTROJE.push(n),
+  };
 })();
