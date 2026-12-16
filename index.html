@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Metodologický checklist</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header class="lista no-print">
@@ -16,20 +16,66 @@
       <label><input type="radio" name="verze" value="q" checked> Kvantitativní výzkum</label>
       <label><input type="radio" name="verze" value="k"> Kvalitativní výzkum</label>
     </fieldset>
-    <div class="tlacitka">
-      <button type="button" id="odkaz" class="hlavni">Zkopírovat odkaz</button>
-      <button type="button" id="tisk">Vytisknout</button>
-      <button type="button" id="vymazat">Vymazat list</button>
-    </div>
   </div>
-  <p class="info">Vyplněný list je celý uložený v odkazu v adresním řádku. Odkaz si uložte nebo ho pošlete vedoucím.
-    Nic se neodesílá na server. Rozpracovaný list si pamatuje i tento prohlížeč. Tisk: A4, oboustranně.</p>
+  <div class="lista-radek nastrojova">
+    <button type="button" id="odkaz" class="hlavni" title="Odkaz obsahuje celý vyplněný list">Zkopírovat odkaz</button>
+    <details class="nabidka">
+      <summary>Soubor a odkazy</summary>
+      <div class="nabidka-obsah">
+        <button type="button" id="ulozit-soubor">Uložit do souboru</button>
+        <button type="button" id="nacist-soubor">Načíst ze souboru</button>
+        <button type="button" id="porovnat">Porovnat s jiným odkazem</button>
+        <button type="button" id="sloucit">Převzít komentáře z jiného odkazu</button>
+      </div>
+    </details>
+    <details class="nabidka">
+      <summary>Komentáře <span id="pocet-komentaru" class="pocet"></span></summary>
+      <div class="nabidka-obsah" id="komentare-nabidka"></div>
+    </details>
+    <details class="nabidka">
+      <summary>Nástroje</summary>
+      <div class="nabidka-obsah" id="nastroje-nabidka"></div>
+    </details>
+    <button type="button" id="nahled" aria-pressed="false">Náhled tisku</button>
+    <button type="button" id="vytisknout">Vytisknout</button>
+    <button type="button" id="vymazat">Vymazat list</button>
+    <button type="button" id="jak" class="odkazove">Jak stránka funguje</button>
+  </div>
   <p id="zprava" class="zprava" role="status" aria-live="polite"></p>
+  <div id="pruh" class="pruh" role="region" aria-label="Oznámení" hidden></div>
 </header>
+<input type="file" id="soubor-vstup" accept=".json,application/json" hidden>
 
-<main id="listy"></main>
+<div class="obsah no-print">
+  <main id="formular"></main>
+  <aside id="komentare" class="komentare-sloupec" aria-label="Komentáře"></aside>
+</div>
 
-<dialog id="dag-dialog" class="no-print" aria-labelledby="dag-titulek">
+<div id="tisk" aria-hidden="true"></div>
+
+<dialog id="uvod" class="no-print maly" aria-labelledby="uvod-titulek">
+  <h2 id="uvod-titulek">Než začnete</h2>
+  <p>Metodologický checklist je pomůcka pro výuku. Stránka nic neukládá na server.</p>
+  <p>Všechno, co vyplníte, je uložené v odkazu v adresním řádku. Rozpracovaný list si pamatuje také tento prohlížeč, ale jen
+    do smazání jeho dat. V jiném prohlížeči, na jiném počítači ani v anonymním okně ho neuvidíte.</p>
+  <p><b>Abyste o vyplněný list nepřišli, po každé práci klikněte na Zkopírovat odkaz a odkaz si uložte</b>, třeba do
+    poznámek nebo do e-mailu sobě. Stejný odkaz můžete poslat vedoucím. Další možnost je Uložit do souboru v nabídce
+    Soubor a odkazy.</p>
+  <p>Dokud odkaz po poslední změně nezkopírujete, je tlačítko Zkopírovat odkaz zvýrazněné.</p>
+  <div class="dialog-tlacitka"><button type="button" id="uvod-ok" class="hlavni">Rozumím</button></div>
+</dialog>
+
+<dialog id="vlozit-odkaz" class="no-print maly" aria-labelledby="vlozit-titulek">
+  <h2 id="vlozit-titulek"></h2>
+  <p></p>
+  <textarea rows="4" aria-label="Odkaz"></textarea>
+  <div class="dialog-tlacitka">
+    <button type="button" class="ok hlavni">Pokračovat</button>
+    <button type="button" class="zrusit">Zrušit</button>
+  </div>
+</dialog>
+
+<dialog id="dag-dialog" class="no-print velky" aria-labelledby="dag-titulek">
   <div class="dag-hlava">
     <div>
       <h2 id="dag-titulek">DAG v editoru DAGitty</h2>
@@ -53,15 +99,32 @@
     1887–1894. <a href="https://doi.org/10.1093/ije/dyw341" target="_blank" rel="noopener">https://doi.org/10.1093/ije/dyw341</a></p>
 </dialog>
 
+<dialog id="nastroj-dialog" class="no-print stredni" aria-labelledby="nastroj-titulek">
+  <div class="nastroj-hlava">
+    <h2 id="nastroj-titulek"></h2>
+    <button type="button" class="zavrit" aria-label="Zavřít">×</button>
+  </div>
+  <div id="nastroj-obsah"></div>
+</dialog>
+
 <footer class="paticka no-print">
   <p>DAG se kreslí v editoru DAGitty 3.1 (licence GNU GPL), který je součástí této stránky.
     Textor, J., van der Zander, B., Gilthorpe, M. S., Liśkiewicz, M., &amp; Ellison, G. T. H. (2016). Robust causal
     inference using directed acyclic graphs: The R package ‘dagitty’. <i>International Journal of Epidemiology, 45</i>(6),
     1887–1894. <a href="https://doi.org/10.1093/ije/dyw341" target="_blank" rel="noopener">https://doi.org/10.1093/ije/dyw341</a></p>
+  <p>Kalkulačka síly testu počítá stejně jako balíček pwr pro R. Champely, S. (2020). <i>pwr: Basic functions for power
+    analysis</i> (R package version 1.3-0). <a href="https://doi.org/10.32614/CRAN.package.pwr" target="_blank" rel="noopener">https://doi.org/10.32614/CRAN.package.pwr</a>.
+    Orientační velikosti efektu: Cohen, J. (1988). <i>Statistical power analysis for the behavioral sciences</i> (2nd ed.).
+    Lawrence Erlbaum Associates.</p>
 </footer>
 
-<script src="list_data.js"></script>
-<script src="dag.js"></script>
-<script src="app.js"></script>
+<script src="list_data.js?v=28-f0d5825b"></script>
+<script src="dag.js?v=9"></script>
+<script src="power.js?v=9"></script>
+<script src="app.js?v=9"></script>
+<script src="tisk.js?v=9"></script>
+<script src="formular.js?v=9"></script>
+<script src="komentare.js?v=9"></script>
+<script src="nastroje.js?v=9"></script>
 </body>
 </html>

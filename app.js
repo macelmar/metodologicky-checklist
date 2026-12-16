@@ -1,35 +1,45 @@
-/* Metodologický checklist: vykreslení listu z list_data.js, vyplňování, odkaz se stavem, tisk.
-   Stav je jen v odkazu (část za #) a v localStorage tohoto prohlížeče; nic se nikam neposílá. */
+/* Metodologický checklist: jádro stránky. Stav listu, odkaz se stavem, ukládání v prohlížeči a do souboru,
+   sloučení odkazů, „co je nového“, úvodní upozornění. Webový formulář (formular.js), tisková podoba (tisk.js),
+   komentáře (komentare.js) a nástroje (nastroje.js) se připojují přes CL.modul() a události CL.on().
+   Stav je jen v odkazu (část za #), v localStorage tohoto prohlížeče a v souboru, který si člověk uloží. */
 'use strict';
-(function () {
+window.CL = (function () {
   const D = window.LIST_DATA;
   const NAZEV = { q: 'Kvantitativní výzkum', k: 'Kvalitativní výzkum' };
   const LS = 'pruvodce-checklist:';
-  const PT = 72;                                  // bodů na palec
-  const FS0 = 10, FS_MIN = 6;                     // písmo ve vyplněných polích (pt)
-  const DAG_KOD_W = 1.85;                         // šířka sloupce s kódem v ploše na DAG (in)
+  const DATA_KLICE = ['p', 's', 'r', 'm'];        // data nástrojů: síla testu, scénář, předregistrace, měřicí nástroje
 
   const stav = { q: prazdny(), k: prazdny() };
-  const pole = { q: new Map(), k: new Map() };    // id → {e, el}
+  const prvky = { q: new Map(), k: new Map() };   // id → prvek z list_data.js (pole, řádek, políčko, DAG)
+  const moduly = [];
+  const posluchaci = {};
   let aktivni = 'q';
   let ulozCasovac = null;
   let posledniHash = '';
+  let neulozeno = false;                          // změny od posledního zkopírování odkazu nebo uložení souboru
+  let videnoKlic = null, videnoPred = null;       // snímek „naposledy viděno“ pro zvýraznění změn
 
-  function prazdny() { return { t: {}, c: new Set(), g: '', cizi: { t: {}, c: [] } }; }
+  function prazdny() {
+    return { i: '', t: {}, c: new Set(), g: '', k: [], p: null, s: null, r: null, m: null, cizi: { t: {}, c: [] } };
+  }
+  const noveId = (n = 8) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+
+  for (const p of D.stranky) {
+    for (const e of p.prvky) if (e.id) prvky[p.verze].set(e.id, e);
+  }
 
   // ---------- pomocné ----------
   function h(tag, attrs, parent) {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
       if (k === 'style') Object.assign(el.style, v);
       else if (k === 'text') el.textContent = v;
-      else el.setAttribute(k, v);
+      else el.setAttribute(k, v === true ? '' : v);
     }
     if (parent) parent.appendChild(el);
     return el;
   }
-  const inch = (v) => v + 'in';
-  function geo(el, e) { Object.assign(el.style, { left: inch(e.x), top: inch(e.y), width: inch(e.w), height: inch(e.h) }); }
 
   function zprava(text, chyba) {
     const z = document.getElementById('zprava');
@@ -39,314 +49,65 @@
     if (text && !chyba) zprava.t = setTimeout(() => { z.textContent = ''; }, 6000);
   }
 
-  // ---------- vykreslení listu ----------
-  function vykresli() {
-    const root = document.getElementById('listy');
-    for (const v of ['q', 'k']) {
-      const wrap = h('div', { class: 'verze', 'data-verze': v }, root);
-      D.stranky.filter((p) => p.verze === v).forEach((p, i, all) => wrap.appendChild(stranka(p, v, i + 1, all.length)));
+  /** Pruh pod lištou s textem a tlačítky; vrátí funkci, která ho zavře. */
+  function pruh(text, tlacitka) {
+    const box = document.getElementById('pruh');
+    box.innerHTML = '';
+    box.hidden = false;
+    h('p', { text }, box);
+    const t = h('div', { class: 'pruh-tlacitka' }, box);
+    const zavri = () => { box.hidden = true; box.innerHTML = ''; };
+    for (const b of tlacitka) {
+      const el = h('button', { type: 'button', class: b.hlavni ? 'hlavni' : null, text: b.text }, t);
+      el.addEventListener('click', () => { zavri(); if (b.akce) b.akce(); });
     }
+    return zavri;
   }
 
-  function stranka(p, v, cislo, pocet) {
-    const page = h('section', { class: 'page', 'aria-label': `${NAZEV[v]}, strana ${cislo} ze ${pocet}` });
-    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    s.setAttribute('class', 'page-svg');
-    s.setAttribute('viewBox', `0 0 ${D.stranka.w} ${D.stranka.h}`);
-    s.setAttribute('aria-hidden', 'true');
-    page.appendChild(s);
-    const svgEl = (tag, attrs) => {
-      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-      for (const [k, val] of Object.entries(attrs)) el.setAttribute(k, val);
-      s.appendChild(el);
-      return el;
-    };
-    for (const e of p.prvky) {
-      if (e.k === 'box') {
-        const b = h('div', { class: 'box', 'aria-hidden': 'true' }, page);
-        geo(b, e);
-        b.style.background = e.fill || 'transparent';
-        if (e.stroke) b.style.border = `${e.sw}pt solid ${e.stroke}`;
-        b.style.borderRadius = inch(e.r);
-      } else if (e.k === 'line') {
-        svgEl('line', { x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, stroke: e.c || '#000', 'stroke-width': (e.sw || 0.75) / PT });
-      } else if (e.k === 'path') {
-        for (const pts of e.paths) {
-          svgEl('polyline', { points: pts.map((q) => q.join(',')).join(' '), fill: 'none', stroke: e.c || '#000',
-            'stroke-width': (e.sw || 1) / PT, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-        }
-      } else if (e.k === 'text') {
-        page.appendChild(text(e, v));
-      } else if (e.k === 'field') {
-        const ta = h('textarea', { class: 'field', id: `${v}-${e.id}`, 'aria-label': e.label, spellcheck: 'true' }, page);
-        const gap = e.gap;
-        // linky jako na papíře (vektorově); když se písmo zmenší, nahradí je linky v poli (CSS, třída zmenseno)
-        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-        g.dataset.pole = `${v}-${e.id}`;
-        for (let k = 0; k < e.n; k++) {
-          const yy = e.y + k * gap;
-          const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-          for (const [a, b] of Object.entries({ x1: e.x, y1: yy, x2: e.x + e.w, y2: yy, stroke: e.c || '#B5BFC7',
-            'stroke-width': (e.sw || 0.75) / PT })) ln.setAttribute(a, b);
-          g.appendChild(ln);
-        }
-        s.appendChild(g);
-        ta.linky = g;
-        Object.assign(ta.style, { left: inch(e.x), top: inch(e.y - 0.8 * gap), width: inch(e.w), height: inch(e.n * gap) });
-        ta.dataset.gap = gap * PT;
-        ta.addEventListener('input', () => { zmenaTextu(v, e.id, ta.value); prizpusob(ta); znacky(v, e.id); });
-        pole[v].set(e.id, { e, el: ta });
-      } else if (e.k === 'input') {
-        const inp = h('input', { type: 'text', class: 'line', id: `${v}-${e.id}`, 'aria-label': e.label, spellcheck: 'true' }, page);
-        Object.assign(inp.style, { left: inch(e.x), top: inch(e.y - 0.17), width: inch(e.w), height: inch(0.18) });
-        inp.addEventListener('input', () => { zmenaTextu(v, e.id, inp.value); prizpusob(inp); });
-        pole[v].set(e.id, { e, el: inp });
-      } else if (e.k === 'check') {
-        const c = h('input', { type: 'checkbox', class: 'check', id: `${v}-${e.id}`, 'aria-label': e.label }, page);
-        geo(c, e);
-        c.addEventListener('change', () => {
-          if (c.checked) stav[v].c.add(e.id); else stav[v].c.delete(e.id);
-          ulozPozdeji(v);
-        });
-        pole[v].set(e.id, { e, el: c });
-      } else if (e.k === 'dag') {
-        page.appendChild(dagPlocha(e, v));
-      }
+  const on = (udalost, fn) => { (posluchaci[udalost] = posluchaci[udalost] || []).push(fn); };
+  const emit = (udalost, ...args) => { for (const fn of posluchaci[udalost] || []) fn(...args); };
+
+  const datum = (min) => {
+    const d = new Date(min * 60000);
+    return `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
+  };
+  const tedMin = () => Math.round(Date.now() / 60000);
+
+  // ---------- změny stavu ----------
+  function zmenil(v, typ, id, uzivatel = true) {
+    if (uzivatel) {
+      if (!stav[v].i) stav[v].i = noveId();
+      neulozeno = true;
+      document.getElementById('odkaz').classList.add('ceka');
     }
-    return page;
-  }
-
-  function text(e, v) {
-    const el = h(e.labelFor ? 'label' : 'div', { class: 'text' });
-    if (e.labelFor) el.htmlFor = `${v}-${e.labelFor}`;
-    geo(el, e);
-    const [l, t, r, b] = e.ins;
-    Object.assign(el.style, { padding: `${inch(t)} ${inch(r)} ${inch(b)} ${inch(l)}`,
-      justifyContent: { t: 'flex-start', ctr: 'center', b: 'flex-end' }[e.anchor] || 'flex-start' });
-    for (const p of e.paras) {
-      const pd = h('div', { class: 'para' }, el);
-      pd.style.textAlign = { l: 'left', ctr: 'center', r: 'right', just: 'justify' }[p.al] || 'left';
-      // výška řádku podle největšího písma v odstavci (jako v PowerPointu), jinak by ji určovalo výchozí písmo stránky
-      pd.style.fontSize = (p.runs.length ? Math.max(...p.runs.map((r) => r.sz)) : 9) + 'pt';
-      if (!p.runs.length) pd.innerHTML = '&nbsp;';
-      for (const r of p.runs) {
-        const sp = h('span', { text: r.t }, pd);
-        Object.assign(sp.style, { fontSize: r.sz + 'pt', color: r.c, fontWeight: r.b ? 'bold' : 'normal',
-          fontStyle: r.i ? 'italic' : 'normal' });
-      }
-    }
-    if (e.tagOf) { el.classList.add('znacka'); el.dataset.pole = `${v}-${e.tagOf}`; el.setAttribute('aria-hidden', 'true'); }
-    return el;
-  }
-
-  // ---------- přizpůsobení písma, aby se text vešel jako na papíře ----------
-  function prizpusob(el) {
-    if (el.tagName === 'TEXTAREA') {
-      const gap = +el.dataset.gap;
-      const cand = [];
-      for (let lh = gap; lh >= 1.25 * FS0 - 1e-6; lh -= 1) cand.push([FS0, lh]);
-      for (let fs = FS0 - 0.5; fs >= FS_MIN - 1e-6; fs -= 0.5) cand.push([fs, 1.25 * fs]);
-      const set = ([fs, lh]) => { el.style.setProperty('--fs', fs + 'pt'); el.style.setProperty('--lh', lh + 'pt'); };
-      const fits = () => el.scrollHeight <= el.clientHeight + 1;
-      if (!el.value) { set(cand[0]); el.classList.remove('preteka'); zmenseno(el, false); return; }
-      let lo = 0, hi = cand.length - 1, best = -1;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        set(cand[mid]);
-        if (fits()) { best = mid; hi = mid - 1; } else lo = mid + 1;
-      }
-      set(cand[best < 0 ? cand.length - 1 : best]);
-      el.classList.toggle('preteka', best < 0);
-      zmenseno(el, best !== 0);
-    } else {
-      let fs = FS0;
-      el.style.fontSize = fs + 'pt';
-      while (el.value && el.scrollWidth > el.clientWidth + 1 && fs > FS_MIN) {
-        fs -= 0.5;
-        el.style.fontSize = fs + 'pt';
-      }
-      el.classList.toggle('preteka', !!el.value && el.scrollWidth > el.clientWidth + 1);
-    }
-  }
-
-  function zmenseno(el, ano) {
-    el.classList.toggle('zmenseno', ano);
-    if (el.linky) el.linky.style.display = ano ? 'none' : '';
-  }
-
-  function znacky(v, id) {
-    const filled = !!(stav[v].t[id] || '').trim();
-    document.querySelectorAll(`.znacka[data-pole="${v}-${id}"]`).forEach((z) => { z.hidden = filled; });
-  }
-
-  // ---------- DAG: plocha na listu a editor DAGitty v dialogu ----------
-  function dagPlocha(e, v) {
-    const box = h('div', { class: 'dag' });
-    geo(box, e);
-    const graf = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    graf.setAttribute('class', 'dag-graf');
-    graf.setAttribute('role', 'img');
-    box.appendChild(graf);
-    const kod = h('div', { class: 'dag-kod' }, box);
-    h('div', { class: 'dag-kod-nadpis', text: 'Kód pro dagitty.net' }, kod);
-    h('pre', {}, kod);
-    h('button', { type: 'button', class: 'dag-vlozit no-print', text: 'Nakreslit DAG v editoru DAGitty' }, box);
-    h('button', { type: 'button', class: 'dag-upravit no-print', text: 'Upravit v DAGitty' }, box);
-    box.addEventListener('click', () => otevriEditor(v));   // klik kamkoli do plochy otevře editor
-    pole[v].set(e.id, { e, el: box });
-    return box;
-  }
-
-  function dagId(v) { return [...pole[v].values()].find((x) => x.e.k === 'dag'); }
-
-  function vykresliDag(v) {
-    const d = dagId(v);
-    if (!d) return;
-    const box = d.el, kod = stav[v].g;
-    box.classList.toggle('ma-kod', !!kod);
-    const graf = box.querySelector('.dag-graf'), pre = box.querySelector('pre');
-    while (graf.firstChild) graf.removeChild(graf.firstChild);
-    pre.textContent = '';
-    if (!kod) return;
-    pre.textContent = kod.trim().split('\n').map((x) => x.trim()).join('\n');
-    const res = Dag.parse(kod);
-    if (res.chyba) { graf.setAttribute('aria-label', 'Graf se nepodařilo vykreslit: ' + res.chyba); return; }
-    graf.style.width = inch(d.e.w - DAG_KOD_W);
-    Dag.render(graf, res.graf, (d.e.w - DAG_KOD_W) * PT, d.e.h * PT);
-    graf.setAttribute('aria-label', `DAG: ${res.graf.hrany.map((x) => `${x.a} ${x.op} ${x.b}`).join(', ')}`);
-    prizpusobKod(pre);
-  }
-
-  function prizpusobKod(pre) {
-    let fs = 6;
-    pre.style.fontSize = fs + 'pt';
-    const parent = pre.parentElement;
-    while (parent.scrollHeight > parent.clientHeight + 1 && fs > 3.5) {
-      fs -= 0.25;
-      pre.style.fontSize = fs + 'pt';
-    }
-  }
-
-  const PRAZDNY_MODEL = 'dag {\nbb="0,0,1,1"\n}';
-  let editorVerze = 'q';
-  let editorNacten = null;
-
-  function hlaseniEditoru(text, chyba) {
-    const out = document.getElementById('dag-hlaseni');
-    out.textContent = text || '';
-    out.classList.toggle('chyba', !!chyba);
-  }
-
-  function nactiEditor() {
-    // editor se načte až při prvním otevření, kdy už má dialog svou velikost
-    if (editorNacten) return editorNacten;
-    const ifr = document.getElementById('dag-editor');
-    editorNacten = new Promise((resolve, reject) => {
-      ifr.addEventListener('load', () => {
-        const w = ifr.contentWindow;
-        if (!w || !w.DAGittyControl) { reject(new Error('editor se nenačetl')); return; }
-        // položky menu, které by posílaly model na dagitty.net, se skryjí; manuál je na dagitty.net
-        w.document.querySelectorAll('#menu a').forEach((a) => {
-          const oc = a.getAttribute('onclick') || '';
-          if (/loadOnlineForm|saveOnlineForm|updateOnlineForm|deleteOnlineForm|exportPDF/.test(oc)) a.closest('li').remove();
-          if (a.getAttribute('href') === 'manual-3.x.pdf') a.href = 'https://www.dagitty.net/manual-3.x.pdf';
-        });
-        resolve(w);
-      }, { once: true });
-      ifr.src = 'dagitty/dags.html';
-    });
-    return editorNacten;
-  }
-
-  async function otevriEditor(v) {
-    editorVerze = v;
-    const dlg = document.getElementById('dag-dialog');
-    hlaseniEditoru('');
-    dlg.showModal();
-    let w;
-    try { w = await nactiEditor(); } catch (_) {
-      hlaseniEditoru('Editor DAGitty se nepodařilo načíst.', true);
-      editorNacten = null;
-      return;
-    }
-    w.document.getElementById('adj_matrix').value = stav[v].g || PRAZDNY_MODEL;
-    try { w.loadDAGFromTextData(); } catch (_) {
-      hlaseniEditoru('Uložený kód se do editoru nepodařilo načíst. Zkontrolujte ho v poli Model code.', true);
-    }
-    w.dispatchEvent(new Event('resize'));
-  }
-
-  function kodZEditoru() {
-    const w = document.getElementById('dag-editor').contentWindow;
-    const d = w.document;
-    // kód upravený v poli Model code bez kliknutí na Update DAG se nejdřív načte do grafu
-    if (d.getElementById('model_refresh').style.display !== 'none' &&
-        d.getElementById('adj_matrix').value !== w.Model.dag_model_text_data) {
-      w.loadDAGFromTextData();
-    }
-    const g = w.Model.dag;
-    return g && g.getVertices().length ? g.toString() : '';
-  }
-
-  function nastavDialog() {
-    const dlg = document.getElementById('dag-dialog');
-    document.getElementById('dag-pouzit').addEventListener('click', () => {
-      let kod;
-      try { kod = kodZEditoru(); } catch (err) {
-        // parser DAGitty bere bez uvozovek jen písmena bez diakritiky, číslice, _ a tečku
-        hlaseniEditoru('Kód v poli Model code obsahuje chybu. Názvy s diakritikou nebo s mezerou musí být v uvozovkách, ' +
-          'například "Věk". Hlášení editoru: ' + (err && err.message ? err.message : err), true);
-        return;
-      }
-      stav[editorVerze].g = kod;
-      vykresliDag(editorVerze);
-      ulozPozdeji(editorVerze);
-      dlg.close();
-      const res = kod ? Dag.parse(kod) : null;
-      if (res && res.chyba) zprava('Kód je uložený, ale graf se nepodařilo vykreslit: ' + res.chyba, true);
-      else if (res && res.graf.varovani.length) zprava(res.graf.varovani.join(' '), true);
-    });
-    document.getElementById('dag-odebrat').addEventListener('click', () => {
-      stav[editorVerze].g = '';
-      vykresliDag(editorVerze);
-      ulozPozdeji(editorVerze);
-      dlg.close();
-    });
-    document.getElementById('dag-zrusit').addEventListener('click', () => dlg.close());
-  }
-
-  // ---------- stav ----------
-  function zmenaTextu(v, id, val) {
-    if (val) stav[v].t[id] = val; else delete stav[v].t[id];
+    emit('zmena', v, typ, id);
     ulozPozdeji(v);
   }
 
-  function nastavDoListu(v) {
-    for (const [id, { e, el }] of pole[v]) {
-      if (e.k === 'field' || e.k === 'input') {
-        el.value = stav[v].t[id] || '';
-        prizpusob(el);
-        if (e.k === 'field') znacky(v, id);
-      } else if (e.k === 'check') {
-        el.checked = stav[v].c.has(id);
-      }
-    }
-    vykresliDag(v);
+  function nastavText(v, id, val) {
+    if ((stav[v].t[id] || '') === val) return;
+    if (val) stav[v].t[id] = val; else delete stav[v].t[id];
+    zmenil(v, 't', id);
   }
-
-  function prepniVerzi(v, aktualizovatOdkaz) {
-    aktivni = v;
-    document.querySelectorAll('.verze').forEach((w) => w.classList.toggle('aktivni', w.dataset.verze === v));
-    document.querySelectorAll('input[name="verze"]').forEach((r) => { r.checked = r.value === v; });
-    document.title = `${D.nazev} – ${NAZEV[v].toLowerCase()}`;
-    nastavDoListu(v);                                 // měření písma až na viditelné stránce
-    try { localStorage.setItem(LS + 'posledni', v); } catch (_) { /* bez localStorage */ }
-    if (aktualizovatOdkaz) ulozHned(v, false);
+  function nastavCheck(v, id, ano) {
+    if (stav[v].c.has(id) === ano) return;
+    if (ano) stav[v].c.add(id); else stav[v].c.delete(id);
+    zmenil(v, 'c', id);
+  }
+  function nastavDag(v, kod) {
+    if (stav[v].g === kod) return;
+    stav[v].g = kod;
+    zmenil(v, 'g', 'dag');
+  }
+  function nastavData(v, klic, hodnota) {
+    stav[v][klic] = hodnota;
+    zmenil(v, klic, klic);
   }
 
   function jePrazdny(v) {
     const s = stav[v];
-    return !Object.keys(s.t).length && !s.c.size && !s.g && !Object.keys(s.cizi.t).length && !s.cizi.c.length;
+    return !Object.keys(s.t).length && !s.c.size && !s.g && !s.k.length && !DATA_KLICE.some((k) => s[k]) &&
+      !Object.keys(s.cizi.t).length && !s.cizi.c.length;
   }
 
   // ---------- odkaz: JSON → deflate-raw → base64url ----------
@@ -363,15 +124,40 @@
     return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
   }
 
-  async function zakoduj(v) {
-    const s = stav[v];
+  /** Stav jedné verze jako prostý objekt (klíče co nejkratší kvůli délce odkazu). */
+  function doObjektu(v, s = stav[v]) {
     const o = { l: D.verze, d: v };
+    if (s.i) o.i = s.i;
     const t = { ...s.cizi.t, ...s.t };
     if (Object.keys(t).length) o.t = t;
-    const c = [...s.c, ...s.cizi.c];
+    const c = [...s.c, ...s.cizi.c].sort();
     if (c.length) o.c = c.join('');
     if (s.g) o.g = s.g;
-    const bytes = new TextEncoder().encode(JSON.stringify(o));
+    if (s.k.length) o.k = s.k;
+    for (const k of DATA_KLICE) if (s[k]) o[k] = s[k];
+    return o;
+  }
+
+  function zObjektu(o) {
+    const v = o.d, s = prazdny();
+    const ids = prvky[v];
+    s.i = o.i || '';
+    for (const [id, val] of Object.entries(o.t || {})) {
+      if (ids.has(id) && ['field', 'input'].includes(ids.get(id).k)) s.t[id] = val; else s.cizi.t[id] = val;
+    }
+    const c = o.c || '';
+    for (let i = 0; i + 5 <= c.length; i += 5) {
+      const id = c.slice(i, i + 5);
+      if (ids.has(id) && ids.get(id).k === 'check') s.c.add(id); else s.cizi.c.push(id);
+    }
+    s.g = o.g || '';
+    s.k = Array.isArray(o.k) ? o.k : [];
+    for (const k of DATA_KLICE) s[k] = o[k] || null;
+    return s;
+  }
+
+  async function zakoduj(v, s) {
+    const bytes = new TextEncoder().encode(JSON.stringify(doObjektu(v, s)));
     if (typeof CompressionStream === 'function') return '1' + b64url(await proud(bytes, new CompressionStream('deflate-raw')));
     return '0' + b64url(bytes);
   }
@@ -387,27 +173,17 @@
     return o;
   }
 
-  function prevezmi(o) {
-    const v = o.d, s = prazdny();
-    const ids = pole[v];
-    for (const [id, val] of Object.entries(o.t || {})) {
-      if (ids.has(id) && ['field', 'input'].includes(ids.get(id).e.k)) s.t[id] = val; else s.cizi.t[id] = val;
-    }
-    const c = o.c || '';
-    for (let i = 0; i + 5 <= c.length; i += 5) {
-      const id = c.slice(i, i + 5);
-      if (ids.has(id) && ids.get(id).e.k === 'check') s.c.add(id); else s.cizi.c.push(id);
-    }
-    s.g = o.g || '';
+  function nastavStav(v, s, oznamitVerzi = true) {
     stav[v] = s;
     const nezarazeno = Object.keys(s.cizi.t).length + s.cizi.c.length;
-    if (o.l !== D.verze && nezarazeno) {               // jen když se něco nepodařilo umístit
-      zprava(`Odkaz vznikl z verze ${o.l} listu, stránka ukazuje verzi ${D.verze}. Počet vyplněných položek, ` +
-        `které v nové verzi nemají své místo: ${nezarazeno}. V odkazu zůstávají.`, true);
+    if (oznamitVerzi && nezarazeno) {
+      zprava(`Odkaz vznikl ze starší verze listu. Počet vyplněných položek, které v nové verzi nemají své místo: ` +
+        `${nezarazeno}. V odkazu zůstávají.`, true);
     }
-    return v;
+    emit('nacteno', v);
   }
 
+  // ---------- ukládání: odkaz v adresním řádku, localStorage, snímek „viděno“ ----------
   function ulozPozdeji(v) {
     clearTimeout(ulozCasovac);
     ulozCasovac = setTimeout(() => ulozHned(v, true), 300);
@@ -423,42 +199,221 @@
     if (doProhlizece) {
       try {
         if (prazdne) localStorage.removeItem(LS + v); else localStorage.setItem(LS + v, kod);
+        if (stav[v].i && kod) {
+          localStorage.setItem(LS + 'videno:' + stav[v].i, JSON.stringify({ t: tedMin(), s: kod }));
+          videnoKlic = null;                        // vlastní uložení je novější než stav při otevření odkazu
+        }
       } catch (_) { /* bez localStorage */ }
     }
     return kod;
   }
 
+  const lsGet = (k) => { try { return localStorage.getItem(LS + k); } catch (_) { return null; } };
+  const lsSet = (k, val) => { try { localStorage.setItem(LS + k, val); } catch (_) { /* bez localStorage */ } };
+
+  // ---------- rozdíly mezi dvěma stavy (co je nového) ----------
+  function rozdil(v, pred, ted) {
+    const zmeny = new Map();                      // id → stará hodnota (text, true/false, kód DAGu)
+    const ids = new Set([...Object.keys(pred.t), ...Object.keys(ted.t)]);
+    for (const id of ids) if ((pred.t[id] || '') !== (ted.t[id] || '')) zmeny.set(id, pred.t[id] || '');
+    for (const id of new Set([...pred.c, ...ted.c])) if (pred.c.has(id) !== ted.c.has(id)) zmeny.set(id, pred.c.has(id));
+    const dagId = [...prvky[v].values()].find((e) => e.k === 'dag');
+    if ((pred.g || '') !== (ted.g || '') && dagId) zmeny.set(dagId.id, pred.g || '');
+    const stare = new Set(pred.k.map((x) => x.i));
+    const odpovediPred = new Set(pred.k.flatMap((x) => (x.o || []).map((o) => o.i)));
+    const noveKomentare = ted.k.filter((x) => !stare.has(x.i)).length +
+      ted.k.flatMap((x) => x.o || []).filter((o) => !odpovediPred.has(o.i)).length;
+    const nastroje = DATA_KLICE.filter((k) => JSON.stringify(pred[k]) !== JSON.stringify(ted[k]));
+    return { zmeny, noveKomentare, nastroje };
+  }
+
+  function popisRozdilu(r) {
+    const casti = [];
+    const pole = [...r.zmeny.values()].filter((x) => typeof x === 'string').length;
+    const body = [...r.zmeny.values()].filter((x) => typeof x === 'boolean').length;
+    if (pole) casti.push(`změněná pole: ${pole}`);
+    if (body) casti.push(`zaškrtnutí: ${body}`);
+    if (r.noveKomentare) casti.push(`nové komentáře a odpovědi: ${r.noveKomentare}`);
+    if (r.nastroje.length) casti.push(`přílohy: ${r.nastroje.length}`);
+    return casti.join(', ');
+  }
+
+  function ukazZmeny(v, r, text) {
+    emit('zmeny', v, r.zmeny);
+    if (!r.zmeny.size && !r.noveKomentare && !r.nastroje.length) return;
+    pruh(`${text} ${popisRozdilu(r)}. Změněná místa jsou v listu zvýrazněná.`, [
+      { text: 'Skrýt zvýraznění', hlavni: true, akce: () => { emit('zmeny', v, new Map()); oznacVideno(); } },
+    ]);
+  }
+
+  function oznacVideno() {
+    if (!videnoKlic) return;
+    lsSet('videno:' + videnoKlic.i, JSON.stringify({ t: tedMin(), s: videnoKlic.kod }));
+    videnoKlic = null;
+  }
+
+  // ---------- slučování ----------
+  function slucKomentare(a, b) {
+    const mapa = new Map();
+    for (const x of [...a, ...b]) {
+      const dosud = mapa.get(x.i);
+      if (!dosud) { mapa.set(x.i, JSON.parse(JSON.stringify(x))); continue; }
+      const novejsi = (x.u || x.t) > (dosud.u || dosud.t) ? x : dosud;
+      const odpovedi = new Map();
+      for (const o of [...(dosud.o || []), ...(x.o || [])]) odpovedi.set(o.i, o);
+      mapa.set(x.i, { ...JSON.parse(JSON.stringify(novejsi)), o: [...odpovedi.values()].sort((p, q) => p.t - q.t) });
+    }
+    return [...mapa.values()].sort((p, q) => p.t - q.t);
+  }
+
+  /** Nabídne sloučení, když otevřený odkaz nebo soubor patří ke stejnému listu jako koncept v prohlížeči. */
+  async function nabidniSlouceni(v, zOdkazu, puvod, coNoveho = '') {
+    let koncept = null;
+    const kod = lsGet(v);
+    if (kod) { try { koncept = zObjektu(await dekoduj(kod)); } catch (_) { koncept = null; } }
+    if (!koncept || !koncept.i || koncept.i !== zOdkazu.i) return false;
+    if (JSON.stringify(doObjektu(v, koncept)) === JSON.stringify(doObjektu(v, zOdkazu))) return false;
+    const ja = mojeIdentita();
+    const vedouci = ja && ja.r === 'v';
+    const slouc = (zaklad) => {
+      const s = zObjektu(doObjektu(v, zaklad));
+      s.k = slucKomentare(koncept.k, zOdkazu.k);
+      nastavStav(v, s, false);
+      ulozHned(v, true);
+      zprava('Sloučeno: komentáře z obou verzí jsou v listu.');
+    };
+    const tlacitka = [
+      { text: 'Text z ' + puvod + ' + všechny komentáře', hlavni: vedouci, akce: () => slouc(zOdkazu) },
+      { text: 'Můj text + všechny komentáře', hlavni: !vedouci, akce: () => slouc(koncept) },
+      { text: 'Ponechat jen ' + (puvod === 'odkazu' ? 'odkaz' : 'soubor'), akce: () => {} },
+    ];
+    pruh(`${coNoveho ? coNoveho + ' ' : ''}Tento ${puvod === 'odkazu' ? 'odkaz' : 'soubor'} patří k listu, který máte ` +
+      'rozpracovaný v tomto prohlížeči, a obě verze se liší. Komentáře se sečtou. Vyberte, jaký text listu zůstane.', tlacitka);
+    return true;
+  }
+
+  // ---------- načtení z odkazu, z prohlížeče, ze souboru ----------
   async function nactiZOdkazu() {
     const hash = location.hash.slice(1);
     if (!hash || hash === posledniHash) return false;
-    try {
-      const v = prevezmi(await dekoduj(hash));
-      posledniHash = hash;
-      prepniVerzi(v, false);
-      return true;
-    } catch (_) {
+    let o;
+    try { o = await dekoduj(hash); } catch (_) {
       zprava('Odkaz se nepodařilo přečíst. Možná není zkopírovaný celý.', true);
       return false;
     }
+    const v = o.d, s = zObjektu(o);
+    posledniHash = hash;
+    nastavStav(v, s);
+    prepniVerzi(v, false);
+    // co je nového od poslední návštěvy tohoto listu v tomto prohlížeči; autor/ka listu vidí jen nové komentáře
+    // (text v odkazu od vedoucích bývá starší než vlastní koncept), vedoucí i změněná pole
+    let r = null, kdy = null;
+    if (s.i) {
+      const videno = lsGet('videno:' + s.i);
+      videnoKlic = { i: s.i, kod: hash };
+      if (videno) {
+        try {
+          const { t, s: kod } = JSON.parse(videno);
+          if (kod !== hash) { videnoPred = zObjektu(await dekoduj(kod)); r = rozdil(v, videnoPred, s); kdy = t; }
+        } catch (_) { /* poškozený snímek přeskočit */ }
+      } else {
+        oznacVideno();
+      }
+    }
+    const ja = mojeIdentita();
+    if (r && !(ja && ja.r === 'v')) { r.zmeny = new Map(); r.nastroje = []; }
+    const jeNovinka = r && (r.zmeny.size || r.noveKomentare || r.nastroje.length);
+    const text = jeNovinka ? `Od vaší poslední návštěvy (${datum(kdy)}) se změnilo: ${popisRozdilu(r)}.` : '';
+    const nabidnuto = await nabidniSlouceni(v, s, 'odkazu', text);
+    if (jeNovinka) {
+      if (nabidnuto) emit('zmeny', v, r.zmeny);
+      else ukazZmeny(v, r, `Od vaší poslední návštěvy (${datum(kdy)}) se v listu změnilo:`);
+    }
+    return true;
   }
 
   async function nactiZProhlizece() {
     for (const v of ['q', 'k']) {
-      let kod = null;
-      try { kod = localStorage.getItem(LS + v); } catch (_) { /* bez localStorage */ }
+      const kod = lsGet(v);
       if (!kod) continue;
-      try { prevezmi(await dekoduj(kod)); } catch (_) { /* poškozený koncept přeskočit */ }
+      try { nastavStav(v, zObjektu(await dekoduj(kod)), false); } catch (_) { /* poškozený koncept přeskočit */ }
     }
   }
 
+  function ulozSoubor() {
+    const v = aktivni;
+    if (jePrazdny(v)) { zprava('List je prázdný, není co uložit.', true); return; }
+    const data = { format: 'metodologicky-checklist', verzeListu: D.verze, ulozeno: new Date().toISOString(), list: doObjektu(v) };
+    const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+    const a = h('a', { href: URL.createObjectURL(blob),
+      download: `metodologicky-checklist-${v === 'q' ? 'kvanti' : 'kvali'}-${new Date().toISOString().slice(0, 10)}.json` });
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    ulozeno();
+    zprava('Soubor je uložený do složky pro stažené soubory.');
+  }
+
+  async function nactiSoubor(file) {
+    let o;
+    try {
+      const data = JSON.parse(await file.text());
+      o = data.list;
+      if (data.format !== 'metodologicky-checklist' || !o || (o.d !== 'q' && o.d !== 'k')) throw new Error('formát');
+    } catch (_) { zprava('Soubor se nepodařilo přečíst. Je to soubor uložený z této stránky?', true); return; }
+    const v = o.d, s = zObjektu(o);
+    if (await nabidniSlouceni(v, s, 'souboru')) { prepniVerzi(v, false); return; }
+    if (!jePrazdny(v) && JSON.stringify(doObjektu(v)) !== JSON.stringify(doObjektu(v, s)) &&
+        !confirm(`Nahradit vyplněný list (${NAZEV[v].toLowerCase()}) obsahem souboru?`)) return;
+    nastavStav(v, s);
+    prepniVerzi(v, false);
+    await ulozHned(v, true);
+    zprava('List je načtený ze souboru.');
+  }
+
+  async function porovnatSOdkazem(text) {
+    const hash = (text.split('#')[1] || '').trim();
+    if (!hash) { zprava('V textu není odkaz na list (část za #).', true); return; }
+    let s;
+    try { s = zObjektu(await dekoduj(hash)); } catch (_) { zprava('Odkaz se nepodařilo přečíst.', true); return; }
+    const v = aktivni;
+    if (s.i && stav[v].i && s.i !== stav[v].i) zprava('Pozor: vložený odkaz je k jinému listu.', true);
+    const r = rozdil(v, s, stav[v]);
+    if (!r.zmeny.size && !r.noveKomentare && !r.nastroje.length) { zprava('Proti vloženému odkazu se nic nezměnilo.'); return; }
+    ukazZmeny(v, r, 'Proti vloženému odkazu se v listu změnilo:');
+  }
+
+  async function sloucitSOdkazem(text) {
+    const hash = (text.split('#')[1] || '').trim();
+    let s;
+    try { s = zObjektu(await dekoduj(hash)); } catch (_) { zprava('Odkaz se nepodařilo přečíst.', true); return; }
+    const v = aktivni;
+    if (s.i && stav[v].i && s.i !== stav[v].i && !confirm('Vložený odkaz je k jinému listu. Přesto z něj převzít komentáře?')) return;
+    stav[v].k = slucKomentare(stav[v].k, s.k);
+    emit('nacteno', v);
+    zmenil(v, 'k', null);
+    zprava(`Komentáře z vloženého odkazu jsou v listu (celkem ${stav[v].k.length}).`);
+  }
+
+  // ---------- identita pro komentáře (jen v tomto prohlížeči) ----------
+  function mojeIdentita() {
+    try { return JSON.parse(lsGet('ja') || 'null'); } catch (_) { return null; }
+  }
+  function nastavIdentitu(n, r) { lsSet('ja', JSON.stringify({ n, r })); }
+
   // ---------- ovládání ----------
+  function ulozeno() {
+    neulozeno = false;
+    document.getElementById('odkaz').classList.remove('ceka');
+  }
+
   async function zkopirujOdkaz() {
     if (ulozCasovac) await ulozHned(aktivni, true);
     if (jePrazdny(aktivni)) { zprava('List je prázdný, odkaz by nic neobsahoval.', true); return; }
-    const url = location.href;
     try {
-      await navigator.clipboard.writeText(url);
-      zprava('Odkaz je zkopírovaný.');
+      await navigator.clipboard.writeText(location.href);
+      ulozeno();
+      zprava('Odkaz je zkopírovaný. Uložte si ho, nebo ho pošlete vedoucím.');
     } catch (_) {
       zprava('Odkaz se nepodařilo zkopírovat. Zkopírujte ho z adresního řádku.', true);
     }
@@ -466,45 +421,96 @@
 
   function vymaz() {
     if (jePrazdny(aktivni)) return;
-    if (!confirm(`Vymazat všechno, co je vyplněné v listu ${NAZEV[aktivni].toLowerCase()}?`)) return;
+    if (!confirm(`Vymazat všechno, co je vyplněné v listu ${NAZEV[aktivni].toLowerCase()}, včetně komentářů?`)) return;
     stav[aktivni] = prazdny();
-    nastavDoListu(aktivni);
+    emit('nacteno', aktivni);
     ulozHned(aktivni, true);
+    ulozeno();
     zprava('List je prázdný.');
   }
 
-  function meritko() {
-    const w = document.documentElement.clientWidth - 24;
-    const z = Math.min(1, w / (D.stranka.w * 96));
-    document.documentElement.style.setProperty('--z', z.toFixed(4));
+  function prepniVerzi(v, aktualizovatOdkaz) {
+    aktivni = v;
+    document.documentElement.dataset.verze = v;
+    document.querySelectorAll('input[name="verze"]').forEach((r) => { r.checked = r.value === v; });
+    document.title = `${D.nazev} – ${NAZEV[v].toLowerCase()}`;
+    lsSet('posledni', v);
+    emit('verze', v);
+    if (aktualizovatOdkaz) ulozHned(v, false);
+  }
+
+  function uvod(vzdy) {
+    const dlg = document.getElementById('uvod');
+    if (!vzdy && lsGet('uvod-v1')) return;
+    dlg.showModal();
+  }
+
+  function menu() {
+    // rozbalovací nabídky v liště: zavřít ostatní a po kliknutí na položku
+    document.querySelectorAll('.nabidka').forEach((d) => {
+      d.addEventListener('toggle', () => {
+        if (d.open) document.querySelectorAll('.nabidka').forEach((o) => { if (o !== d) o.open = false; });
+      });
+      d.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { d.open = false; }));
+    });
+    document.addEventListener('click', (e) => {
+      document.querySelectorAll('.nabidka[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+    });
+  }
+
+  function vlozeniOdkazu(nadpis, popis, akce) {
+    const dlg = document.getElementById('vlozit-odkaz');
+    dlg.querySelector('h2').textContent = nadpis;
+    dlg.querySelector('p').textContent = popis;
+    const ta = dlg.querySelector('textarea');
+    ta.value = '';
+    dlg.showModal();
+    dlg.querySelector('.ok').onclick = () => { dlg.close(); akce(ta.value); };
+    dlg.querySelector('.zrusit').onclick = () => dlg.close();
   }
 
   async function start() {
-    vykresli();
-    nastavDialog();
     document.getElementById('nazev-listu').textContent = D.nazev;
     document.getElementById('verze-listu').textContent = `verze listu ${D.verze}`;
+    for (const m of moduly) if (m.init) m.init();
     document.querySelectorAll('input[name="verze"]').forEach((r) => r.addEventListener('change', () => prepniVerzi(r.value, true)));
     document.getElementById('odkaz').addEventListener('click', zkopirujOdkaz);
-    document.getElementById('tisk').addEventListener('click', () => window.print());
+    document.getElementById('vytisknout').addEventListener('click', () => window.print());
     document.getElementById('vymazat').addEventListener('click', vymaz);
-    window.addEventListener('resize', meritko);
+    document.getElementById('jak').addEventListener('click', () => uvod(true));
+    document.getElementById('uvod-ok').addEventListener('click', () => { lsSet('uvod-v1', '1'); document.getElementById('uvod').close(); });
+    document.getElementById('uvod').addEventListener('cancel', () => lsSet('uvod-v1', '1'));
+    document.getElementById('ulozit-soubor').addEventListener('click', ulozSoubor);
+    const vstup = document.getElementById('soubor-vstup');
+    document.getElementById('nacist-soubor').addEventListener('click', () => vstup.click());
+    vstup.addEventListener('change', () => { if (vstup.files[0]) nactiSoubor(vstup.files[0]); vstup.value = ''; });
+    document.getElementById('porovnat').addEventListener('click', () => vlozeniOdkazu('Porovnat s jiným odkazem',
+      'Vložte starší odkaz na tento list. Stránka zvýrazní, co se od té doby změnilo.', porovnatSOdkazem));
+    document.getElementById('sloucit').addEventListener('click', () => vlozeniOdkazu('Převzít komentáře z jiného odkazu',
+      'Vložte odkaz, ve kterém jsou komentáře (například od vedoucích). Text listu zůstane, komentáře se přidají.', sloucitSOdkazem));
+    menu();
     window.addEventListener('hashchange', nactiZOdkazu);
-    window.addEventListener('beforeprint', () => {
-      document.documentElement.classList.add('tisk');
-      pole[aktivni].forEach(({ e, el }) => { if (e.k === 'field' || e.k === 'input') prizpusob(el); });
+    window.addEventListener('pagehide', oznacVideno);
+    window.addEventListener('beforeunload', (e) => {
+      if (neulozeno && !jePrazdny(aktivni)) { e.preventDefault(); e.returnValue = ''; }
     });
-    window.addEventListener('afterprint', () => document.documentElement.classList.remove('tisk'));
-    meritko();
+    window.addEventListener('beforeprint', () => emit('tisk-pred', aktivni));
+    window.addEventListener('afterprint', () => emit('tisk-po', aktivni));
     await nactiZProhlizece();
-    let posledni = 'q';
-    try { posledni = localStorage.getItem(LS + 'posledni') || 'q'; } catch (_) { /* bez localStorage */ }
-    // ?verze=kvali nebo ?verze=kvanti otevře rovnou danou verzi (odkaz třeba z Moodlu)
+    const posledni = lsGet('posledni') || 'q';
     const param = { kvali: 'k', kvanti: 'q' }[new URLSearchParams(location.search).get('verze')];
     if (!(await nactiZOdkazu())) prepniVerzi(param || (posledni === 'k' ? 'k' : 'q'), !location.hash);
-    // pro kontrolu z konzole (round-trip testy)
-    window.checklist = { stav, zakoduj, dekoduj, prevezmi, nastavDoListu, prepniVerzi, ulozHned, pole, get aktivni() { return aktivni; } };
+    uvod(false);
   }
 
   document.addEventListener('DOMContentLoaded', start);
+
+  return {
+    D, NAZEV, LS, stav, prvky, h, zprava, pruh, on, emit, datum, tedMin, noveId,
+    modul: (m) => moduly.push(m),
+    get aktivni() { return aktivni; },
+    nastavText, nastavCheck, nastavDag, nastavData, zmenil, jePrazdny,
+    zakoduj, dekoduj, doObjektu, zObjektu, nastavStav, ulozHned, prepniVerzi, rozdil, slucKomentare,
+    mojeIdentita, nastavIdentitu, lsGet, lsSet,
+  };
 })();

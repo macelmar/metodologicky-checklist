@@ -1,23 +1,35 @@
 # Metodologický checklist
 
 Webová verze listu „Metodologický checklist“ ve dvou verzích: kvantitativní a kvalitativní výzkum.
-List se vyplňuje v prohlížeči a tiskne na A4 (dvě strany na verzi). Vyplněný list se posílá odkazem.
+List se vyplňuje jako webový formulář. Vytiskne se jako dvojstrana A4 v podobě papírového listu, za ní přílohy.
 
-Vše, co student vyplní, je uložené v odkazu za znakem `#` a v úložišti jeho prohlížeče. Část odkazu za `#`
-prohlížeč na server neposílá a stránka nic neodesílá.
+Vše, co student vyplní, je uložené v odkazu za znakem `#`, v úložišti jeho prohlížeče a v souboru, který si může uložit.
+Část odkazu za `#` prohlížeč na server neposílá a stránka nic neodesílá. Jediná výjimka je tlačítko Načíst citaci
+u měřicích nástrojů: pošle zadané DOI na api.crossref.org.
 
 Autor listu: Mgr. Martin Máčel.
 
+## Co stránka umí
+
+- Komentáře k polím a bodům checklistu (vedoucí i autor/ka listu), odpovědi, návrhy nového znění, vyřešení.
+  Komentáře jsou součástí odkazu. Když přijde odkaz ke stejnému listu, stránka nabídne sloučení komentářů
+  a ukáže, co se od poslední návštěvy změnilo.
+- DAG v editoru DAGitty a sady proměnných ke kontrole podle DAGu.
+- Kalkulačka síly testu (t-testy, korelace, regrese, ANOVA, chí-kvadrát), výsledky stejné jako balíček pwr pro R.
+- Scénář rozhovoru s upozorněním na uzavřené, návodné a dvojité otázky (kvalitativní verze).
+- Koncept předregistrace s otázkami AsPredicted 2.00 a měřicí nástroje s citací z DOI (kvantitativní verze).
+
 ## Soubory
 
-- `index.html`, `style.css`, `app.js`: stránka, vyplňování, odkaz a tisk.
+- `index.html`, `style.css`: stránka.
+- `app.js`: stav listu, odkaz, ukládání a slučování. `formular.js`: webový formulář. `tisk.js`: tisková podoba.
+  `komentare.js`: komentáře. `nastroje.js`: nástroje. `power.js`: výpočty síly testu. `dag.js`: kreslení DAGu.
 - `list_data.js`: rozvržení a texty listu, generované z předlohy listu v PowerPointu. Ručně se needituje.
-- `dag.js`: vykreslení DAGu z kódu DAGitty do plochy na listu.
 - `dagitty/`: editor DAGitty 3.1 beze změn (podrobnosti v `dagitty/ZDROJ.txt`).
 
 Odkaz `?verze=kvanti` nebo `?verze=kvali` otevře rovnou danou verzi listu.
 
-## DAGitty
+## Zdroje
 
 DAG se kreslí v editoru DAGitty 3.1 (Johannes Textor, Benito van der Zander), https://github.com/jtextor/dagitty,
 licence GNU GPL verze 2 nebo pozdější.
@@ -25,6 +37,11 @@ licence GNU GPL verze 2 nebo pozdější.
 Textor, J., van der Zander, B., Gilthorpe, M. S., Liśkiewicz, M., & Ellison, G. T. H. (2016). Robust causal inference
 using directed acyclic graphs: The R package ‘dagitty’. *International Journal of Epidemiology, 45*(6), 1887–1894.
 https://doi.org/10.1093/ije/dyw341
+
+Champely, S. (2020). *pwr: Basic functions for power analysis* (R package version 1.3-0).
+https://doi.org/10.32614/CRAN.package.pwr
+
+Cohen, J. (1988). *Statistical power analysis for the behavioral sciences* (2nd ed.). Lawrence Erlbaum Associates.
 
 ## Licence
 
