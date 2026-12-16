@@ -268,7 +268,8 @@ html.nahled .obsah, html.nahled .paticka { display: none; }
 .prilohy { width: 210mm; box-sizing: border-box; margin: 0 auto 20px; background: #fff; padding: 14mm 12mm;
   box-shadow: 0 1px 4px rgba(0, 30, 50, 0.25); font-family: var(--font); color: var(--ink); font-size: 9.5pt; line-height: 1.4; }
 .prilohy h1 { font-size: 15pt; color: var(--navy); margin: 0 0 8pt; }
-.prilohy h2 { font-size: 11.5pt; color: var(--red); margin: 14pt 0 5pt; }
+.prilohy h2 { font-size: 11.5pt; color: var(--red); margin: 14pt 0 5pt; break-after: avoid; }
+.prilohy section:has(svg) { break-inside: avoid; }   /* mapa a harmonogram se nedělí mezi stránky */
 .prilohy p { margin: 3pt 0; white-space: pre-wrap; }
 .prilohy .meta { color: var(--slate); font-size: 8.5pt; }
 .prilohy ol { margin: 3pt 0; padding-left: 18pt; }

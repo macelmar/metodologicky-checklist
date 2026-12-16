@@ -14,6 +14,9 @@ Autor listu: Mgr. Martin Máčel.
 - Komentáře k polím a bodům checklistu (vedoucí i autor/ka listu), odpovědi, návrhy nového znění, vyřešení.
   Komentáře jsou součástí odkazu. Když přijde odkaz ke stejnému listu, stránka nabídne sloučení komentářů
   a ukáže, co se od poslední návštěvy změnilo.
+- Odkaz na obě verze listu najednou (Soubor a odkazy → Zkopírovat odkaz na obě verze), například pro ukázku
+  vyplněného listu. Když člověk otevře odkaz k jinému listu, než má rozpracovaný v prohlížeči, jeho koncept
+  zůstane uložený a stránka ho na to upozorní.
 - DAG v editoru DAGitty a sady proměnných ke kontrole podle DAGu.
 - Kalkulačka síly testu (t-testy, korelace, regrese, ANOVA, chí-kvadrát), výsledky stejné jako balíček pwr pro R.
 - Scénář rozhovoru s upozorněním na uzavřené, návodné a dvojité otázky (kvalitativní verze).

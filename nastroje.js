@@ -633,7 +633,7 @@ window.Nastroje = (function () {
     for (const x of m.n) {
       const r = h('tr', {}, tb);
       for (const val of [ROLE[x.role], x.konstrukt, [x.nazev, kratkaCitace(x.zdroj) && `(${kratkaCitace(x.zdroj)})`].filter(Boolean).join(' '),
-        [x.polozky && `${x.polozky} položek`, x.skala].filter(Boolean).join(', '), x.rel, x.verze]) h('td', { text: val || '' }, r);
+        [x.polozky && `${x.polozky} ${/^\s*1\s*$/.test(x.polozky) ? 'položka' : /^\s*[234]\s*$/.test(x.polozky) ? 'položky' : 'položek'}`, x.skala].filter(Boolean).join(', '), x.rel, x.verze]) h('td', { text: val || '' }, r);
     }
     const zdroje = [...new Set(m.n.map((x) => x.zdroj.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'cs'));
     if (zdroje.length) {

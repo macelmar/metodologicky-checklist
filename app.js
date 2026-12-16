@@ -1,7 +1,8 @@
 /* Metodologický checklist: jádro stránky. Stav listu, odkaz se stavem, ukládání v prohlížeči a do souboru,
    sloučení odkazů, „co je nového“, úvodní upozornění. Webový formulář (formular.js), tisková podoba (tisk.js),
    komentáře (komentare.js) a nástroje (nastroje.js) se připojují přes CL.modul() a události CL.on().
-   Stav je jen v odkazu (část za #), v localStorage tohoto prohlížeče a v souboru, který si člověk uloží. */
+   Stav je jen v odkazu (část za #), v localStorage tohoto prohlížeče a v souboru, který si člověk uloží.
+   Odkaz nese jednu verzi listu; odkaz na obě verze má druhou verzi v klíči o (například ukázka vyplněného listu). */
 'use strict';
 window.CL = (function () {
   const D = window.LIST_DATA;
@@ -19,6 +20,9 @@ window.CL = (function () {
   let posledniHash = '';
   let neulozeno = false;                          // změny od posledního zkopírování odkazu nebo uložení souboru
   let videnoKlic = null, videnoPred = null;       // snímek „naposledy viděno“ pro zvýraznění změn
+  let obe = false;                                // odkaz v adresním řádku nese obě verze listu
+  const chraneno = new Set();                     // verze, jejichž koncept v prohlížeči patří k jinému listu než otevřený odkaz
+  const jina = (v) => (v === 'q' ? 'k' : 'q');
 
   function prazdny() {
     return { i: '', t: {}, c: new Set(), g: '', k: [], p: null, s: null, r: null, m: null, tm: null, od: null, gt: null,
@@ -158,8 +162,11 @@ window.CL = (function () {
     return s;
   }
 
-  async function zakoduj(v, s) {
-    const bytes = new TextEncoder().encode(JSON.stringify(doObjektu(v, s)));
+  /** Zakóduje verzi v; s druha = true přidá do odkazu i druhou verzi (klíč o). */
+  async function zakoduj(v, s, druha) {
+    const o = doObjektu(v, s);
+    if (druha) o.o = doObjektu(jina(v));
+    const bytes = new TextEncoder().encode(JSON.stringify(o));
     if (typeof CompressionStream === 'function') return '1' + b64url(await proud(bytes, new CompressionStream('deflate-raw')));
     return '0' + b64url(bytes);
   }
@@ -172,8 +179,11 @@ window.CL = (function () {
     else throw new Error('neznámý formát');
     const o = JSON.parse(new TextDecoder().decode(bytes));
     if (o.d !== 'q' && o.d !== 'k') throw new Error('chybí verze listu');
+    if (o.o && (!['q', 'k'].includes(o.o.d) || o.o.d === o.d)) delete o.o;
     return o;
   }
+  /** Z odkazu (i z odkazu na obě verze) vybere část pro verzi v; když ji nemá, vrátí první verzi. */
+  const castPro = (o, v) => (o.d !== v && o.o && o.o.d === v ? o.o : o);
 
   function nastavStav(v, s, oznamitVerzi = true) {
     stav[v] = s;
@@ -196,9 +206,12 @@ window.CL = (function () {
     ulozCasovac = null;
     const prazdne = jePrazdny(v);
     const kod = prazdne ? '' : await zakoduj(v);
-    posledniHash = kod;
-    history.replaceState(null, '', location.pathname + location.search + (kod ? '#' + kod : ''));
-    if (doProhlizece) {
+    // do odkazu jde i druhá verze, pokud byl otevřený odkaz na obě verze (nebo zkopírovaný) a druhá verze není prázdná
+    const kodOdkazu = kod && obe && !jePrazdny(jina(v)) ? await zakoduj(v, undefined, true) : kod;
+    posledniHash = kodOdkazu;
+    history.replaceState(null, '', location.pathname + location.search + (kodOdkazu ? '#' + kodOdkazu : ''));
+    // koncept jiného listu v tomto prohlížeči se nepřepisuje; změny otevřeného odkazu zůstávají jen v odkazu
+    if (doProhlizece && !chraneno.has(v)) {
       try {
         if (prazdne) localStorage.removeItem(LS + v); else localStorage.setItem(LS + v, kod);
         if (stav[v].i && kod) {
@@ -207,7 +220,7 @@ window.CL = (function () {
         }
       } catch (_) { /* bez localStorage */ }
     }
-    return kod;
+    return kodOdkazu;
   }
 
   const lsGet = (k) => { try { return localStorage.getItem(LS + k); } catch (_) { return null; } };
@@ -305,7 +318,13 @@ window.CL = (function () {
     }
     const v = o.d, s = zObjektu(o);
     posledniHash = hash;
+    const staryPruh = document.getElementById('pruh');      // oznámení k předchozímu odkazu už neplatí
+    staryPruh.hidden = true;
+    staryPruh.innerHTML = '';
+    obe = !!o.o;
+    for (const x of [o, o.o].filter(Boolean)) await chran(x.d, x.i || '');
     nastavStav(v, s);
+    if (o.o) nastavStav(o.o.d, zObjektu(o.o), false);
     prepniVerzi(v, false);
     // co je nového od poslední návštěvy tohoto listu v tomto prohlížeči; autor/ka listu vidí jen nové komentáře
     // (text v odkazu od vedoucích bývá starší než vlastní koncept), vedoucí i změněná pole
@@ -331,7 +350,26 @@ window.CL = (function () {
       if (nabidnuto) emit('zmeny', v, r.zmeny);
       else ukazZmeny(v, r, `Od vaší poslední návštěvy (${datum(kdy)}) se v listu změnilo:`);
     }
+    if (chraneno.size && document.getElementById('pruh').hidden) {
+      const ktere = ['q', 'k'].filter((x) => chraneno.has(x)).map((x) => NAZEV[x].toLowerCase()).join(' a ');
+      pruh(`Odkaz obsahuje jiný list, než máte rozpracovaný v tomto prohlížeči (${ktere}). Váš rozpracovaný list zůstává ` +
+        'uložený v prohlížeči a tento odkaz ho nepřepíše. Co změníte v otevřeném listu, bude jen v odkazu v adresním řádku.', [
+        { text: 'Rozumím', hlavni: true },
+        { text: 'Otevřít můj rozpracovaný list', akce: () => location.assign(location.pathname + location.search) },
+      ]);
+    }
     return true;
+  }
+
+  /** Verzi v chrání, když je v prohlížeči neprázdný koncept jiného listu (jiné i) než ten, který se otevírá. */
+  async function chran(v, i) {
+    chraneno.delete(v);
+    const kod = lsGet(v);
+    if (!kod) return;
+    try {
+      const o = await dekoduj(kod);
+      if (o.i && o.i !== i) chraneno.add(v);
+    } catch (_) { /* poškozený koncept přeskočit */ }
   }
 
   async function nactiZProhlizece() {
@@ -377,7 +415,7 @@ window.CL = (function () {
     const hash = (text.split('#')[1] || '').trim();
     if (!hash) { zprava('V textu není odkaz na list (část za #).', true); return; }
     let s;
-    try { s = zObjektu(await dekoduj(hash)); } catch (_) { zprava('Odkaz se nepodařilo přečíst.', true); return; }
+    try { s = zObjektu(castPro(await dekoduj(hash), aktivni)); } catch (_) { zprava('Odkaz se nepodařilo přečíst.', true); return; }
     const v = aktivni;
     if (s.i && stav[v].i && s.i !== stav[v].i) zprava('Pozor: vložený odkaz je k jinému listu.', true);
     const r = rozdil(v, s, stav[v]);
@@ -388,7 +426,7 @@ window.CL = (function () {
   async function sloucitSOdkazem(text) {
     const hash = (text.split('#')[1] || '').trim();
     let s;
-    try { s = zObjektu(await dekoduj(hash)); } catch (_) { zprava('Odkaz se nepodařilo přečíst.', true); return; }
+    try { s = zObjektu(castPro(await dekoduj(hash), aktivni)); } catch (_) { zprava('Odkaz se nepodařilo přečíst.', true); return; }
     const v = aktivni;
     if (s.i && stav[v].i && s.i !== stav[v].i && !confirm('Vložený odkaz je k jinému listu. Přesto z něj převzít komentáře?')) return;
     stav[v].k = slucKomentare(stav[v].k, s.k);
@@ -416,6 +454,23 @@ window.CL = (function () {
       await navigator.clipboard.writeText(location.href);
       ulozeno();
       zprava('Odkaz je zkopírovaný. Uložte si ho, nebo ho pošlete vedoucím.');
+    } catch (_) {
+      zprava('Odkaz se nepodařilo zkopírovat. Zkopírujte ho z adresního řádku.', true);
+    }
+  }
+
+  async function zkopirujObe() {
+    if (ulozCasovac) await ulozHned(aktivni, true);
+    if (jePrazdny('q') || jePrazdny('k')) {
+      zprava('Odkaz na obě verze jde zkopírovat, až budou vyplněné obě verze listu (kvantitativní i kvalitativní).', true);
+      return;
+    }
+    obe = true;
+    await ulozHned(aktivni, false);
+    try {
+      await navigator.clipboard.writeText(location.href);
+      ulozeno();
+      zprava('Odkaz na obě verze listu je zkopírovaný. Kdo ho otevře, přepne mezi verzemi nahoře.');
     } catch (_) {
       zprava('Odkaz se nepodařilo zkopírovat. Zkopírujte ho z adresního řádku.', true);
     }
@@ -477,6 +532,7 @@ window.CL = (function () {
     for (const m of moduly) if (m.init) m.init();
     document.querySelectorAll('input[name="verze"]').forEach((r) => r.addEventListener('change', () => prepniVerzi(r.value, true)));
     document.getElementById('odkaz').addEventListener('click', zkopirujOdkaz);
+    document.getElementById('odkaz-obe').addEventListener('click', zkopirujObe);
     document.getElementById('vytisknout').addEventListener('click', () => window.print());
     document.getElementById('vymazat').addEventListener('click', vymaz);
     document.getElementById('jak').addEventListener('click', () => uvod(true));
