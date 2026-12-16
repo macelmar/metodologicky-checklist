@@ -414,7 +414,13 @@ window.Simulace = (function () {
     const r = sp.v;
     const casti = [];
     if (r.nad) casti.push(`Ani při N = ${r.strop.toLocaleString('cs')} síla nedosáhla ${sp.sila}.`);
-    else casti.push(`Pro sílu ${sp.sila} je potřeba N = ${r.n} (síla při tomto N ${fmt(r.sila)} ± ${fmt(r.se)}).`);
+    else {
+      // N je z proložení všech simulací; kontrolní simulace v tomto N se od cíle může lišit o náhodu (asi ±2 SE)
+      const odchylka = Math.abs(r.sila - cislo(sp.sila));
+      casti.push(`Pro sílu ${sp.sila} je potřeba N = ${r.n}.`);
+      casti.push(`Kontrolní simulace v tomto N: síla ${fmt(r.sila)} ± ${fmt(r.se)}` +
+        (odchylka >= 0.005 && odchylka <= 2 * r.se ? `, rozdíl od ${sp.sila} je v mezích náhody simulací.` : '.'));
+    }
     if (r.prN) casti.push(`Při N = ${r.prN.n} je síla ${fmt(r.prN.sila)}.`);
     if (!r.nad) {
       const zkr = r.prumer - r.celkovy;
