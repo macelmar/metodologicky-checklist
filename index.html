@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Metodologický checklist</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="lista no-print">
+  <div class="lista-radek">
+    <h1><span id="nazev-listu">Metodologický checklist</span> <span id="verze-listu" class="verze-listu"></span></h1>
+    <fieldset class="prepinac">
+      <legend class="sr">Verze listu</legend>
+      <label><input type="radio" name="verze" value="q" checked> Kvantitativní výzkum</label>
+      <label><input type="radio" name="verze" value="k"> Kvalitativní výzkum</label>
+    </fieldset>
+    <div class="tlacitka">
+      <button type="button" id="odkaz" class="hlavni">Zkopírovat odkaz</button>
+      <button type="button" id="tisk">Vytisknout</button>
+      <button type="button" id="vymazat">Vymazat list</button>
+    </div>
+  </div>
+  <p class="info">Vyplněný list je celý uložený v odkazu v adresním řádku. Odkaz si uložte nebo ho pošlete vedoucím.
+    Nic se neodesílá na server. Rozpracovaný list si pamatuje i tento prohlížeč. Tisk: A4, oboustranně.</p>
+  <p id="zprava" class="zprava" role="status" aria-live="polite"></p>
+</header>
+
+<main id="listy"></main>
+
+<dialog id="dag-dialog" class="no-print" aria-labelledby="dag-titulek">
+  <div class="dag-hlava">
+    <div>
+      <h2 id="dag-titulek">DAG v editoru DAGitty</h2>
+      <p class="dag-navod">Kliknutím do plochy přidáte proměnnou. Šipku přidáte kliknutím na první a pak na druhou proměnnou.
+        Vybranou proměnnou v levém panelu označíte jako <i>exposure</i> (X, prediktor), <i>outcome</i> (Y, závislá
+        proměnná), <i>adjusted</i> (kontrolovaná) nebo <i>unobserved</i> (neměřená). Kód z dagitty.net vložte vpravo do
+        pole Model code a klikněte na Update DAG.</p>
+    </div>
+    <div class="dialog-tlacitka">
+      <button type="button" id="dag-pouzit" class="hlavni">Vložit do listu</button>
+      <button type="button" id="dag-odebrat">Odebrat DAG z listu</button>
+      <button type="button" id="dag-zrusit">Zavřít bez změn</button>
+    </div>
+  </div>
+  <p id="dag-hlaseni" class="dag-hlaseni" role="status" aria-live="polite"></p>
+  <iframe id="dag-editor" title="Editor DAGitty"></iframe>
+  <p class="citace">Editor DAGitty 3.1 (Johannes Textor a Benito van der Zander), licence GNU GPL,
+    <a href="https://github.com/jtextor/dagitty" target="_blank" rel="noopener">zdrojový kód</a>.
+    Textor, J., van der Zander, B., Gilthorpe, M. S., Liśkiewicz, M., &amp; Ellison, G. T. H. (2016). Robust causal
+    inference using directed acyclic graphs: The R package ‘dagitty’. <i>International Journal of Epidemiology, 45</i>(6),
+    1887–1894. <a href="https://doi.org/10.1093/ije/dyw341" target="_blank" rel="noopener">https://doi.org/10.1093/ije/dyw341</a></p>
+</dialog>
+
+<footer class="paticka no-print">
+  <p>DAG se kreslí v editoru DAGitty 3.1 (licence GNU GPL), který je součástí této stránky.
+    Textor, J., van der Zander, B., Gilthorpe, M. S., Liśkiewicz, M., &amp; Ellison, G. T. H. (2016). Robust causal
+    inference using directed acyclic graphs: The R package ‘dagitty’. <i>International Journal of Epidemiology, 45</i>(6),
+    1887–1894. <a href="https://doi.org/10.1093/ije/dyw341" target="_blank" rel="noopener">https://doi.org/10.1093/ije/dyw341</a></p>
+</footer>
+
+<script src="list_data.js"></script>
+<script src="dag.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
