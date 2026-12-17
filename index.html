@@ -5,20 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Metodologický checklist</title>
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
+<a class="preskocit" href="#formular">Přeskočit na list</a>
 <header class="lista no-print">
-  <div class="lista-radek">
+  <div class="lista-radek horni">
     <h1><span id="nazev-listu">Metodologický checklist</span></h1>
-    <fieldset class="prepinac">
+    <fieldset class="verze-prepinac">
       <legend class="sr">Verze listu</legend>
       <label><input type="radio" name="verze" value="q" checked> Kvantitativní výzkum</label>
       <label><input type="radio" name="verze" value="k"> Kvalitativní výzkum</label>
     </fieldset>
-    <span id="posledni-zmena" class="cas-zmeny" hidden></span>
+    <div class="pomoc">
+      <label class="spinac" title="Provede listem krok za krokem; vypnutím se ukáže celý list">
+        <input type="checkbox" id="pruvodce-zap" role="switch"> Průvodce</label>
+      <button type="button" id="jak" class="odkazove">Jak stránka funguje</button>
+      <a id="ukazka-odkaz" class="odkazove" href="?ukazka" target="_blank" rel="noopener"
+        title="Ukázka vyplněného listu v obou verzích (otevře se v nové kartě)">Ukázka</a>
+    </div>
   </div>
-  <div class="lista-radek nastrojova">
+  <div class="lista-radek akce">
     <button type="button" id="odkaz" class="hlavni" title="Odkaz obsahuje celý vyplněný list">Zkopírovat odkaz</button>
     <details class="nabidka">
       <summary>Soubor a odkazy</summary>
@@ -40,12 +47,11 @@
       <div class="nabidka-obsah" id="nastroje-nabidka"></div>
     </details>
     <button type="button" id="nahled" aria-pressed="false">Náhled tisku</button>
-    <button type="button" id="vytisknout">Vytisknout</button>
-    <label class="prepinac" title="Provede listem krok za krokem; vypnutím se ukáže celý list">
-      <input type="checkbox" id="pruvodce-zap"> Průvodce</label>
-    <button type="button" id="jak" class="odkazove">Jak stránka funguje</button>
-    <a id="ukazka-odkaz" class="odkazove no-print" href="?ukazka" target="_blank" rel="noopener"
-      title="Ukázka vyplněného listu v obou verzích (otevře se v nové kartě)">Ukázka</a>
+    <button type="button" id="vytisknout" class="hlavni jen-nahled">Vytisknout nebo uložit PDF</button>
+    <p class="stav-listu">
+      <span class="neulozeno">Změny zatím nejsou v uloženém odkazu.</span>
+      <span id="posledni-zmena" class="cas-zmeny" hidden></span>
+    </p>
   </div>
   <p id="zprava" class="zprava" role="status" aria-live="polite"></p>
   <div id="pruh" class="pruh" role="region" aria-label="Oznámení" hidden></div>
@@ -53,7 +59,7 @@
 <input type="file" id="soubor-vstup" accept=".json,application/json" hidden>
 
 <div class="obsah no-print">
-  <main id="formular"></main>
+  <main id="formular" tabindex="-1"></main>
   <aside id="komentare" class="komentare-sloupec" aria-label="Komentáře"></aside>
 </div>
 
@@ -137,7 +143,7 @@
 <script src="list_data.js?v=28-f0d5825b"></script>
 <script src="dag.js?v=10"></script>
 <script src="power.js?v=11"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 <script src="tisk.js?v=10"></script>
 <script src="formular.js?v=12"></script>
 <script src="komentare.js?v=11"></script>

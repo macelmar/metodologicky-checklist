@@ -540,6 +540,11 @@ window.CL = (function () {
     const dlg = document.getElementById('uvod');
     if (!vzdy && lsGet('uvod-v1')) return;
     dlg.showModal();
+    // otevřeno při načtení: fokus se po zavření nemá kam vrátit, další Tab by skočil na konec stránky → na začátek listu
+    if (!vzdy) dlg.addEventListener('close', () => {
+      const f = document.activeElement;
+      if (!f || f === document.body || dlg.contains(f)) document.getElementById('formular').focus({ preventScroll: true });
+    }, { once: true });
   }
 
   function menu() {
@@ -552,6 +557,14 @@ window.CL = (function () {
     });
     document.addEventListener('click', (e) => {
       document.querySelectorAll('.nabidka[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+    });
+    // Esc zavře otevřenou nabídku a vrátí fokus na její tlačítko
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const d = document.querySelector('.nabidka[open]');
+      if (!d) return;
+      d.open = false;
+      d.querySelector('summary').focus();
     });
   }
 
