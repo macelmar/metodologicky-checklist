@@ -22,8 +22,17 @@ window.Nastroje = (function () {
 
   // ---------- dialog nástroje ----------
   const dlg = () => document.getElementById('nastroj-dialog');
+  // ikona každého nástroje: na tlačítku v listu, v nabídce Nástroje i v záhlaví dialogu
+  const IKONA = {
+    'Kalkulačka síly testu': 'kalkulacka', 'Měřicí nástroje': 'meritko', 'Koncept předregistrace': 'dokument',
+    'Scénář rozhovoru': 'bublina', 'Simulace síly testu z DAGu': 'krivka', 'Harmonogram': 'kalendar',
+    'Odhad časové náročnosti': 'hodiny', 'Tematická mapa': 'mapa', 'DAG v editoru DAGitty': 'dag',
+  };
+
   function otevri(titulek, obsah) {
-    document.getElementById('nastroj-titulek').textContent = titulek;
+    const t = document.getElementById('nastroj-titulek');
+    t.textContent = titulek;
+    if (IKONA[titulek]) t.prepend(CL.ikona(IKONA[titulek]));
     const box = document.getElementById('nastroj-obsah');
     box.innerHTML = '';
     box.appendChild(obsah);
@@ -33,8 +42,9 @@ window.Nastroje = (function () {
   function pridejTlacitko(v, kotvaId, text, akce) {
     const k = kotvaId && Formular.kotva(v, kotvaId);
     if (!k) return;
-    const radek = k.closest('.radek') || k.closest('.pole-blok') || k;
-    const b = h('button', { type: 'button', class: 'male nastroj-tlacitko no-print', text }, radek);
+    // u karty DAGu patří tlačítko k ostatním tlačítkům karty, jinak na konec řádku
+    const radek = k.querySelector(':scope > .dag-tlacitka') || k.closest('.radek') || k.closest('.pole-blok') || k;
+    const b = CL.tlacitkoNastroje(text, IKONA[text], radek, 'nastroj-tlacitko no-print');
     b.addEventListener('click', (e) => { e.preventDefault(); akce(); });
   }
 
@@ -218,7 +228,7 @@ window.Nastroje = (function () {
     h('option', { value: 'two', text: 'oboustranný' }, strana);
     h('option', { value: 'one', text: 'jednostranný' }, strana);
     strana.value = p.sided;
-    radek('sided', 'Test', strana);
+    radek('sided', 'Oboustranný, nebo jednostranný', strana);
     radek('k', 'Počet skupin k', txt('k', p.k));
     radek('u', 'Počet testovaných prediktorů', txt('u', p.u));
     radek('df', 'Stupně volnosti (df)', txt('df', p.df));
@@ -664,16 +674,22 @@ window.Nastroje = (function () {
   function nabidka() {
     const box = document.getElementById('nastroje-nabidka');
     box.innerHTML = '';
+    const polozka = (text) => {
+      const b = h('button', { type: 'button', class: 's-ikonou' }, box);
+      b.appendChild(CL.ikona(IKONA[text]));
+      h('span', { text }, b);
+      return b;
+    };
     for (const n of NASTROJE) {
       if (n.verze !== CL.aktivni) continue;
-      const b = h('button', { type: 'button', text: n.text }, box);
+      const b = polozka(n.text);
       b.addEventListener('click', () => { b.closest('details').open = false; n.akce(CL.aktivni); });
     }
     for (const n of NASTROJE.filter((x) => x.verze === '*')) {
-      const b = h('button', { type: 'button', text: n.text }, box);
+      const b = polozka(n.text);
       b.addEventListener('click', () => { b.closest('details').open = false; n.akce(CL.aktivni); });
     }
-    const b = h('button', { type: 'button', text: 'DAG v editoru DAGitty' }, box);
+    const b = polozka('DAG v editoru DAGitty');
     b.addEventListener('click', () => { b.closest('details').open = false; otevriEditor(CL.aktivni); });
     if (CL.aktivni === 'k') b.remove();
   }

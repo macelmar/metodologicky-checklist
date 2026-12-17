@@ -4,15 +4,16 @@ Webová verze listu „Metodologický checklist“ ve dvou verzích: kvantitativ
 List se vyplňuje jako webový formulář. Vytiskne se jako dvojstrana A4 v podobě papírového listu, za ní přílohy.
 
 Vše vyplněné je uložené v odkazu za znakem `#`, v úložišti prohlížeče a v souboru, který si lze uložit.
-Část odkazu za `#` prohlížeč na server neposílá a stránka nic neodesílá. Jediná výjimka je tlačítko „Načíst citaci z DOI“
+Část odkazu za `#` prohlížeč na server neposílá a stránka nic neodesílá. Cookies stránka nepoužívá; do úložiště
+prohlížeče ukládá až po potvrzení oznámení v úvodním okně a vše smaže „Smazat data z tohoto prohlížeče“ (nabídka Soubor a odkazy). Jediná výjimka je tlačítko „Načíst citaci z DOI“
 u měřicích nástrojů: pošle zadané DOI na api.crossref.org.
 
 Autor listu: Mgr. Martin Máčel.
 
 ## Co stránka umí
 
-- Průvodce po krocích: list po částech s krátkým vysvětlením. Volí se v úvodním upozornění (průvodce, nebo celý list)
-  a dá se přepnout přepínačem „Průvodce“ v liště.
+- Dva režimy: režim s průvodcem ukazuje list po částech s krátkým vysvětlením, klasický režim celý list najednou.
+  Volí se v úvodním upozornění a přepínají nahoře v liště.
 - Komentáře k polím a bodům checklistu (vedoucí i autor/ka listu), odpovědi, návrhy nového znění, vyřešení.
   Komentáře jsou součástí odkazu. Když přijde odkaz ke stejnému listu, stránka nabídne sloučení komentářů
   a ukáže, co se od poslední návštěvy změnilo.
@@ -39,7 +40,7 @@ Autor listu: Mgr. Martin Máčel.
 - `app.js`: stav listu, odkaz, ukládání a slučování. `formular.js`: webový formulář. `tisk.js`: tisková podoba.
   `komentare.js`: komentáře. `nastroje.js`: nástroje. `power.js`: výpočty síly testu. `dag.js`: kreslení DAGu.
   `mapa.js`: tematická mapa. `harmonogram.js`: odhad časové náročnosti a Ganttův diagram. `simulace.js`: simulace
-  síly testu z DAGu. `pruvodce.js`: průvodce po krocích.
+  síly testu z DAGu. `pruvodce.js`: režim s průvodcem.
 - `list_data.js`: rozvržení a texty listu, generované z předlohy listu v PowerPointu. Ručně se needituje.
 - `dagitty/`: editor DAGitty 3.1 beze změn (podrobnosti v `dagitty/ZDROJ.txt`).
 

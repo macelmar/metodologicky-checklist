@@ -1,6 +1,6 @@
 /* Průvodce po krocích.
-   Průvodce ukazuje list po částech (kroky níže) s krátkým vysvětlením a tlačítky Zpět a Další; vypnutý ukáže celý list.
-   Zapíná se v úvodním upozornění nebo přepínačem Průvodce; bez volby se zapne sám, když je list prázdný. Volba se
+   Režim s průvodcem ukazuje list po částech (kroky níže) s krátkým vysvětlením a tlačítky Zpět a Další; klasický režim
+   ukáže celý list. Volí se v úvodním upozornění nebo přepínačem Režim v liště; bez volby se zapne sám, když je list prázdný. Volba se
    pamatuje v prohlížeči (klíč pruvodce). Tisk se nemění: tisková podoba je zvlášť (tisk.js).
    Kroky začínají prvním blokem listu, který splní podmínku `zacatek`; když prvek v nové verzi listu chybí, krok se
    spojí s předchozím a nic se nerozbije. Bloky = přímé potomky sekcí .cast (řádky, pole, checklist, karta DAGu…). */
@@ -102,7 +102,7 @@ window.Pruvodce = (function () {
     const vsechny = document.querySelectorAll('#formular .pruvodce-skryto');
     vsechny.forEach((el) => el.classList.remove('pruvodce-skryto'));
     document.documentElement.dataset.pruvodce = zapnuto ? '1' : '0';
-    document.getElementById('pruvodce-zap').checked = !!zapnuto;
+    document.querySelector(`input[name=rezim][value=${zapnuto ? 'pruvodce' : 'klasicky'}]`).checked = true;
     if (!zapnuto) { panel.hidden = true; dole.hidden = true; return; }
     const skupiny = rozdel(v);
     const pouzite = (PORADI[v] || skupiny.map((s, i) => i)).filter((i) => skupiny[i] && skupiny[i].length);
@@ -126,7 +126,7 @@ window.Pruvodce = (function () {
         'aria-label': `Krok ${n + 1}: ${KROKY[v][i].nazev}`, title: KROKY[v][i].nazev }, tecky);
       b.addEventListener('click', () => jdi(i));
     });
-    const vypnout = h('button', { type: 'button', class: 'odkazove pruvodce-vypnout', text: 'Zobrazit celý list' }, hlava);
+    const vypnout = h('button', { type: 'button', class: 'odkazove pruvodce-vypnout', text: 'Přepnout do klasického režimu' }, hlava);
     vypnout.addEventListener('click', () => nastav(false));
     h('h2', { text: k.nazev }, panel);
     h('p', { text: k.text }, panel);
@@ -144,7 +144,7 @@ window.Pruvodce = (function () {
       const dalsi = h('button', { type: 'button', class: 'hlavni', text: `Další: ${KROKY[CL.aktivni][pouzite[poradi + 1]].nazev} →` }, nav);
       dalsi.addEventListener('click', () => jdi(pouzite[poradi + 1]));
     } else {
-      const hotovo = h('button', { type: 'button', class: 'hlavni', text: 'Hotovo: zobrazit celý list' }, nav);
+      const hotovo = h('button', { type: 'button', class: 'hlavni', text: 'Hotovo: přepnout do klasického režimu' }, nav);
       hotovo.addEventListener('click', () => nastav(false));
     }
   }
@@ -168,14 +168,14 @@ window.Pruvodce = (function () {
   CL.modul({
     init() {
       const form = document.getElementById('formular');
-      panel = h('div', { id: 'pruvodce', class: 'pruvodce', role: 'region', 'aria-label': 'Průvodce listem', hidden: true });
+      panel = h('div', { id: 'pruvodce', class: 'pruvodce', role: 'region', 'aria-label': 'Režim s průvodcem', hidden: true });
       form.prepend(panel);
       dole = h('div', { class: 'pruvodce pruvodce-dole', hidden: true }, form);
-      document.getElementById('pruvodce-zap').addEventListener('change', (e) => nastav(e.target.checked));
+      document.querySelectorAll('input[name=rezim]').forEach((r) => r.addEventListener('change', () => nastav(r.value === 'pruvodce')));
       // volba v úvodním upozornění (zavření dialogu a „viděno“ u tlačítka uvod-ok obstará app.js)
-      document.getElementById('uvod-ok').addEventListener('click', () => nastav(true));
+      document.getElementById('uvod-ok').addEventListener('click', () => { CL.potvrdUvod(); nastav(true); });
       document.getElementById('uvod-cely').addEventListener('click', () => {
-        CL.lsSet('uvod-v1', '1');
+        CL.potvrdUvod();
         document.getElementById('uvod').close();
         nastav(false);
       });

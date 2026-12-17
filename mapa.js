@@ -554,7 +554,7 @@ window.Mapa = (function () {
     k.appendChild(svg);
     h('p', { class: 'dag-prazdny', text: 'Témata, podtémata a vztahy mezi nimi nakreslíte myší: klik přidá pojem, ' +
       'klik na dva pojmy je spojí. Pojmy i spojení můžete obarvit a spojením dát šipku. Mapa se vytiskne v přílohách.' }, k);
-    const b = h('button', { type: 'button', class: 'male', text: 'Nakreslit tematickou mapu' }, h('div', { class: 'dag-tlacitka' }, k));
+    const b = CL.tlacitkoNastroje('Nakreslit tematickou mapu', 'mapa', h('div', { class: 'dag-tlacitka' }, k));
     b.addEventListener('click', () => upravit(v));
     blok.insertAdjacentElement('afterend', k);
   }
@@ -568,7 +568,7 @@ window.Mapa = (function () {
     k.classList.toggle('ma-kod', ma);
     k.querySelector('.dag-prazdny').hidden = ma;
     svg.style.display = ma ? 'block' : 'none';
-    k.querySelector('button').textContent = ma ? 'Upravit tematickou mapu' : 'Nakreslit tematickou mapu';
+    CL.popisek(k.querySelector('.dag-tlacitka .nastroj'), ma ? 'Upravit tematickou mapu' : 'Nakreslit tematickou mapu');
     if (ma) staticka(svg, m);
   }
 

@@ -365,10 +365,10 @@ window.Harmonogram = (function () {
     s.appendChild(svg);
     h('p', { class: 'dag-prazdny gantt-prazdny', text: 'Harmonogram zatím není. Rozvrhněte si fáze práce do termínu odevzdání. Vytiskne se v přílohách.' }, s);
     const tl = h('div', { class: 'dag-tlacitka' }, s);
-    const b = h('button', { type: 'button', class: 'hlavni', text: 'Vytvořit harmonogram' }, tl);
+    const b = CL.tlacitkoNastroje('Vytvořit harmonogram', 'kalendar', tl, 'gantt-tlacitko');
     b.addEventListener('click', () => harmonogram(v));
     if (v === 'k') {
-      const o = h('button', { type: 'button', text: 'Odhad časové náročnosti' }, tl);
+      const o = CL.tlacitkoNastroje('Odhad časové náročnosti', 'hodiny', tl);
       o.addEventListener('click', () => odhad(v));
     }
   }
@@ -381,7 +381,7 @@ window.Harmonogram = (function () {
     const ma = !!(gt && gt.u && gt.u.some((u) => platny(u.s)));
     svg.style.display = ma ? 'block' : 'none';
     s.querySelector('.gantt-prazdny').hidden = ma;
-    s.querySelector('.dag-tlacitka .hlavni').textContent = ma ? 'Upravit harmonogram' : 'Vytvořit harmonogram';
+    CL.popisek(s.querySelector('.dag-tlacitka .gantt-tlacitko'), ma ? 'Upravit harmonogram' : 'Vytvořit harmonogram');
     if (ma) vykresliGantt(svg, gt, 820, true);
     const od = s.querySelector('.odhad-souhrn');
     if (od) {

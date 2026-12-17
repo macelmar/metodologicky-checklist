@@ -48,6 +48,42 @@ window.CL = (function () {
     return el;
   }
 
+  // ---------- ikony nástrojů (čárové, 24 × 24, barvu berou z textu) a tlačítko nástroje ----------
+  const IKONY = {
+    dag: '<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18.5" r="2.5"/>' +
+      '<path d="M7.5 6h9M6.3 8.3l4.4 8M17.7 8.3l-4.4 8"/>',
+    krivka: '<path d="M3.5 3.5v17h17"/><path d="M6.5 17c3.5 0 4.5-10 8-10.5 2-.3 3.5-.3 5.5-.5"/><path d="M6.5 9.5h13" stroke-dasharray="2 2.5"/>',
+    kalkulacka: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><rect x="8" y="5.5" width="8" height="3.5" rx=".5"/>' +
+      '<path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>',
+    meritko: '<rect x="2.5" y="7.5" width="19" height="9" rx="1.5"/><path d="M6.5 7.5v3M10.5 7.5v4.5M14.5 7.5v3M18.5 7.5v4.5"/>',
+    dokument: '<path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-12z"/><path d="M14 2.5v5h5"/><path d="M9 14.5l2 2 4-4"/>',
+    bublina: '<path d="M4 4.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-9l-5 4v-4H4A1.5 1.5 0 0 1 2.5 15V6A1.5 1.5 0 0 1 4 4.5z"/>' +
+      '<path d="M7 9h10M7 12h6"/>',
+    mapa: '<circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="5" r="2"/><circle cx="19.5" cy="5" r="2"/><circle cx="4.5" cy="19" r="2"/>' +
+      '<circle cx="19.5" cy="19" r="2"/><path d="M6 6.5l3.8 3.4M18 6.5l-3.8 3.4M6 17.5l3.8-3.4M18 17.5l-3.8-3.4"/>',
+    hodiny: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+    kalendar: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2.5v3M16 2.5v3"/><path d="M6.5 13h6M10 17h7.5"/>',
+    nastroje: '<path d="M14.5 6.5a4 4 0 0 0 5 5l-8.5 8.5a2.1 2.1 0 0 1-3-3l8.5-8.5"/><path d="M14.5 6.5l2-2.5 3.5 3.5-2.5 2"/>' +
+      '<path d="M4 4l4 4M4 4l1.5-1.5M8 8l1.5 1.5"/>',
+  };
+  function ikona(nazev) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('class', 'ikona');
+    s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('focusable', 'false');
+    s.innerHTML = IKONY[nazev] || '';
+    return s;
+  }
+  /** Tlačítko, které otevírá nástroj: oranžové, s ikonou; text je v .popisek (mění se přes popisek()). */
+  function tlacitkoNastroje(text, nazevIkony, rodic, trida = '') {
+    const b = h('button', { type: 'button', class: ('nastroj ' + trida).trim() }, rodic);
+    b.appendChild(ikona(nazevIkony));
+    h('span', { class: 'popisek', text }, b);
+    return b;
+  }
+  const popisek = (b, text) => { b.querySelector('.popisek').textContent = text; };
+
   function zprava(text, chyba) {
     const z = document.getElementById('zprava');
     z.textContent = text;
@@ -228,7 +264,7 @@ window.CL = (function () {
     posledniHash = kodOdkazu;
     history.replaceState(null, '', location.pathname + location.search + (kodOdkazu ? '#' + kodOdkazu : ''));
     // koncept jiného listu v tomto prohlížeči se nepřepisuje; změny otevřeného odkazu zůstávají jen v odkazu
-    if (doProhlizece && !chraneno.has(v)) {
+    if (doProhlizece && !chraneno.has(v) && potvrzeno()) {
       try {
         if (prazdne) localStorage.removeItem(LS + v); else localStorage.setItem(LS + v, kod);
         if (stav[v].i && kod) {
@@ -240,8 +276,23 @@ window.CL = (function () {
     return kodOdkazu;
   }
 
+  // Do prohlížeče se ukládá až po potvrzení oznámení v úvodním okně (klíč POTVRZENI). Ukládání je nezbytné pro funkci,
+  // kterou uživatel používá (rozpracovaný list), proto se nedá odmítnout, jen vzít na vědomí. Nová verze oznámení = nový klíč.
+  const POTVRZENI = 'uvod-v2';
+  let potvrzenoTed = false;                         // platí i v prohlížeči bez úložiště, jinak by se okno otevíralo dokola
+  const potvrzeno = () => { if (potvrzenoTed) return true; try { return !!localStorage.getItem(LS + POTVRZENI); } catch (_) { return false; } };
+  const potvrdUvod = () => { potvrzenoTed = true; try { localStorage.setItem(LS + POTVRZENI, '1'); } catch (_) { /* bez localStorage */ } };
   const lsGet = (k) => { try { return localStorage.getItem(LS + k); } catch (_) { return null; } };
-  const lsSet = (k, val) => { try { localStorage.setItem(LS + k, val); } catch (_) { /* bez localStorage */ } };
+  const lsSet = (k, val) => { if (!potvrzeno()) return; try { localStorage.setItem(LS + k, val); } catch (_) { /* bez localStorage */ } };
+
+  /** Smaže z tohoto prohlížeče vše, co si stránka uložila; list v adresním řádku zůstane. */
+  function smazData() {
+    if (!confirm('Smazat z tohoto prohlížeče všechno, co si stránka uložila: rozpracované listy obou verzí, jméno pro komentáře ' +
+      'a volby? Listy v uložených odkazech a souborech zůstanou.')) return;
+    try { Object.keys(localStorage).filter((k) => k.startsWith(LS)).forEach((k) => localStorage.removeItem(k)); } catch (_) { /* */ }
+    neulozeno = false;
+    location.reload();
+  }
 
   // ---------- rozdíly mezi dvěma stavy (co je nového) ----------
   function rozdil(v, pred, ted) {
@@ -538,7 +589,7 @@ window.CL = (function () {
 
   function uvod(vzdy) {
     const dlg = document.getElementById('uvod');
-    if (!vzdy && lsGet('uvod-v1')) return;
+    if (!vzdy && potvrzeno()) return;
     dlg.showModal();
     // otevřeno při načtení: fokus se po zavření nemá kam vrátit, další Tab by skočil na konec stránky → na začátek listu
     if (!vzdy) dlg.addEventListener('close', () => {
@@ -548,6 +599,9 @@ window.CL = (function () {
   }
 
   function menu() {
+    // nástroje mají všude stejnou ikonu a barvu: nabídka v liště a záhlaví editoru DAGitty
+    document.querySelector('.nabidka-nastroje > summary').prepend(ikona('nastroje'));
+    document.getElementById('dag-titulek').prepend(ikona('dag'));
     // rozbalovací nabídky v liště: zavřít ostatní a po kliknutí na položku
     document.querySelectorAll('.nabidka').forEach((d) => {
       d.addEventListener('toggle', () => {
@@ -605,8 +659,13 @@ window.CL = (function () {
     document.getElementById('vytisknout').addEventListener('click', () => window.print());
     document.getElementById('vymazat').addEventListener('click', vymaz);
     document.getElementById('jak').addEventListener('click', () => uvod(true));
-    document.getElementById('uvod-ok').addEventListener('click', () => { lsSet('uvod-v1', '1'); document.getElementById('uvod').close(); });
-    document.getElementById('uvod').addEventListener('cancel', () => lsSet('uvod-v1', '1'));
+    document.getElementById('uvod-ok').addEventListener('click', () => { potvrdUvod(); document.getElementById('uvod').close(); });
+    // oznámení o ukládání je povinné: bez volby režimu se okno nezavře (Esc ani druhé Esc)
+    document.getElementById('uvod').addEventListener('cancel', (e) => { if (!potvrzeno()) e.preventDefault(); });
+    document.getElementById('uvod').addEventListener('close', () => {
+      if (!potvrzeno()) setTimeout(() => document.getElementById('uvod').showModal(), 0);
+    });
+    document.getElementById('smazat-data').addEventListener('click', smazData);
     document.getElementById('ulozit-soubor').addEventListener('click', ulozSoubor);
     const vstup = document.getElementById('soubor-vstup');
     document.getElementById('nacist-soubor').addEventListener('click', () => vstup.click());
@@ -639,6 +698,6 @@ window.CL = (function () {
     get aktivni() { return aktivni; },
     nastavText, nastavCheck, nastavDag, nastavData, zmenil, jePrazdny,
     zakoduj, dekoduj, doObjektu, zObjektu, nastavStav, ulozHned, prepniVerzi, rozdil, slucKomentare,
-    mojeIdentita, nastavIdentitu, lsGet, lsSet,
+    mojeIdentita, nastavIdentitu, lsGet, lsSet, potvrdUvod, ikona, tlacitkoNastroje, popisek,
   };
 })();

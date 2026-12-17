@@ -223,7 +223,7 @@ window.Formular = (function () {
       'nebo na vytištěný list rukou.' }, plocha);
     h('div', { class: 'dag-analyza' }, karta);
     const tl = h('div', { class: 'dag-tlacitka' }, karta);
-    const b = h('button', { type: 'button', class: 'hlavni', text: 'Nakreslit DAG v editoru DAGitty' }, tl);
+    const b = CL.tlacitkoNastroje('Nakreslit DAG v editoru DAGitty', 'dag', tl);
     b.addEventListener('click', () => CL.emit('dag-editor', v));
     plocha.addEventListener('click', () => CL.emit('dag-editor', v));
     const det = h('details', { class: 'dag-kod-web' }, karta);
@@ -242,7 +242,7 @@ window.Formular = (function () {
     const svg = karta.querySelector('.dag-svg');
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     karta.classList.toggle('ma-kod', !!kod);
-    karta.querySelector('.dag-tlacitka .hlavni').textContent = kod ? 'Upravit v editoru DAGitty' : 'Nakreslit DAG v editoru DAGitty';
+    CL.popisek(karta.querySelector('.dag-tlacitka .nastroj'), kod ? 'Upravit v editoru DAGitty' : 'Nakreslit DAG v editoru DAGitty');
     karta.querySelector('pre').textContent = kod || '';
     if (!kod) return;
     const res = Dag.parse(kod);
