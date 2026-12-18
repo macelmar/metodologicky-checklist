@@ -243,7 +243,7 @@ window.Komentare = (function () {
 
   // ---------- tlačítka „+ komentář“ u prvků ----------
   function tlacitka() {
-    for (const v of ['q', 'k']) {
+    for (const v of CL.VERZE) {
       for (const [id, el] of Formular.kotvy(v)) {
         const b = h('button', { type: 'button', class: 'pridat-komentar', text: '+ komentář',
           'aria-label': `Přidat komentář: ${Formular.popis(v, id)}` });

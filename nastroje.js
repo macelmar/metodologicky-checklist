@@ -17,7 +17,7 @@ window.Nastroje = (function () {
   const najdi = (v, test) => [...CL.prvky[v].values()].find(test);
   const vstupPodle = (v, label) => najdi(v, (e) => e.k === 'input' && (e.label || '').trim() === label);
   const policko = (v, text) => najdi(v, (e) => e.k === 'check' && (e.label || '').trim() === text);
-  const polePodleKlice = (v, re) => najdi(v, (e) => e.k === 'field' && re.test(e.key));
+  const polePodleKlice = (v, re) => najdi(v, (e) => e.k === 'field' && re.test(e.key || ''));
   const hodnota = (v, e) => (e ? (CL.stav[v].t[e.id] || '').trim() : '');
 
   // ---------- dialog nástroje ----------
@@ -449,7 +449,7 @@ window.Nastroje = (function () {
     const zpK = pole(/^Měření – Závislá proměnná – konstrukt/), zpN = pole(/^Měření – Závislá proměnná – nástroj/);
     const prK = pole(/^Měření – Prediktory – konstrukt/), prN = pole(/^Měření – Prediktory – nástroj/);
     const design = zaskrtnute(['průřezový', 'longitudinální', 'experiment', 'kvaziexperiment', 'validační studie', 'jiný']);
-    const analyza = najdi(v, (e) => e.k === 'input' && /^Analýza – linka 1$/.test(e.key));
+    const analyza = najdi(v, (e) => /^Analýza – linka 1$/.test(e.key || ''));
     const proc = zaskrtnute(['výpočet síly testu', 'podle literatury', 'kolik seženu']);
     const a7 = [vstup('počet n =') && `N = ${vstup('počet n =')}`, vstup('způsob sběru (online, papír, osobně…)'),
       proc.length && `Velikost vzorku: ${proc.join(', ')}`, vstup('velikost efektu') && `Velikost efektu ${vstup('velikost efektu')}`]
@@ -667,7 +667,7 @@ window.Nastroje = (function () {
     { verze: 'q', text: 'Měřicí nástroje', akce: mericiNastroje,
       kotva: (v) => (polePodleKlice(v, /^Měření – Prediktory – nástroj/) || {}).id },
     { verze: 'q', text: 'Koncept předregistrace', akce: predregistrace,
-      kotva: (v) => (najdi(v, (e) => e.k === 'input' && /^Analýza – linka 1$/.test(e.key)) || {}).id },
+      kotva: (v) => (najdi(v, (e) => /^Analýza – linka 1$/.test(e.key || '')) || {}).id },
     { verze: 'k', text: 'Scénář rozhovoru', akce: scenar, kotva: (v) => (policko(v, 'rozhovory') || {}).id },
   ];
 
@@ -691,7 +691,7 @@ window.Nastroje = (function () {
     }
     const b = polozka('DAG v editoru DAGitty');
     b.addEventListener('click', () => { b.closest('details').open = false; otevriEditor(CL.aktivni); });
-    if (CL.aktivni === 'k') b.remove();
+    if (!najdi(CL.aktivni, (e) => e.k === 'dag')) b.remove();
   }
 
   CL.modul({

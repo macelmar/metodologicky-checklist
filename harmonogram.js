@@ -24,6 +24,8 @@ window.Harmonogram = (function () {
       'Sběr dat', 'Čištění a analýza dat', 'Psaní výsledků a diskuse', 'Připomínky vedoucích a úpravy'],
     k: ['Rešerše a teoretická část', 'Scénář a pilotní rozhovor', 'Etická komise', 'Nábor participantů', 'Rozhovory',
       'Přepis', 'Analýza', 'Psaní výsledků a diskuse', 'Připomínky vedoucích a úpravy'],
+    p: ['Otázka přehledu a pilotní hledání', 'Rešerše v databázích', 'Výběr podle abstraktů', 'Čtení plných textů',
+      'Hodnocení kvality a extrakce údajů', 'Syntéza a psaní', 'Připomínky vedoucích a úpravy'],
   };
 
   // =====================================================================================================
@@ -445,8 +447,7 @@ window.Harmonogram = (function () {
 
   CL.modul({
     init() {
-      sekce('q');
-      sekce('k');
+      CL.VERZE.forEach(sekce);
       CL.on('nacteno', obnov);
       CL.on('verze', obnov);
       CL.on('zmena', (v, typ) => { if (typ === 'gt' || typ === 'od') obnov(v); });

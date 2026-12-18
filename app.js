@@ -6,14 +6,16 @@
 'use strict';
 window.CL = (function () {
   const D = window.LIST_DATA;
-  const NAZEV = { q: 'Kvantitativní výzkum', k: 'Kvalitativní výzkum' };
+  const VERZE = Object.keys(D.listy);             // q kvantitativní, k kvalitativní, p přehledová
+  const NAZEV = Object.fromEntries(VERZE.map((v) => [v, D.listy[v].nazev]));
+  const PARAM = { kvanti: 'q', kvali: 'k', prehled: 'p' };
   const LS = 'pruvodce-checklist:';
   // data nástrojů: síla testu, scénář, předregistrace, měřicí nástroje, tematická mapa, odhad délky, harmonogram,
   // simulace síly testu z DAGu
   const DATA_KLICE = ['p', 's', 'r', 'm', 'tm', 'od', 'gt', 'sp'];
 
-  const stav = { q: prazdny(), k: prazdny() };
-  const prvky = { q: new Map(), k: new Map() };   // id → prvek z list_data.js (pole, řádek, políčko, DAG)
+  const stav = Object.fromEntries(VERZE.map((v) => [v, prazdny()]));
+  const prvky = Object.fromEntries(VERZE.map((v) => [v, new Map()]));   // id → prvek (pole, vstup, políčko, DAG, bod)
   const moduly = [];
   const posluchaci = {};
   let aktivni = 'q';
@@ -23,7 +25,7 @@ window.CL = (function () {
   let videnoKlic = null, videnoPred = null;       // snímek „naposledy viděno“ pro zvýraznění změn
   let obe = false;                                // odkaz v adresním řádku nese obě verze listu
   const chraneno = new Set();                     // verze, jejichž koncept v prohlížeči patří k jinému listu než otevřený odkaz
-  const jina = (v) => (v === 'q' ? 'k' : 'q');
+  const ostatni = (v) => VERZE.filter((x) => x !== v);
 
   function prazdny() {
     return { i: '', z: 0, t: {}, c: new Set(), g: '', k: [], p: null, s: null, r: null, m: null, tm: null, od: null, gt: null,
@@ -31,8 +33,18 @@ window.CL = (function () {
   }
   const noveId = (n = 8) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 
-  for (const p of D.stranky) {
-    for (const e of p.prvky) if (e.id) prvky[p.verze].set(e.id, e);
+  // prvky s id podle oddílů; k: field (víceřádkové pole), input (řádek), check (políčko i bod checklistu), dag
+  const DRUH = { pole: 'field', vstup: 'input', check: 'check', dag: 'dag', bod: 'check' };
+  for (const v of VERZE) {
+    for (const o of D.listy[v].oddily) {
+      const pridej = (b, extra = {}) => prvky[v].set(b.id, { ...b, ...extra, k: DRUH[b.b] || DRUH[extra.b], oddil: o.id });
+      for (const b of o.bloky) {
+        if (b.b === 'pole' || b.b === 'dag') pridej(b);
+        else if (b.b === 'radek') b.prvky.filter((x) => x.id).forEach((x) => pridej(x));
+        else if (b.b === 'mrizka') b.radky.forEach((r) => r.pole.forEach((x) => pridej(x)));
+      }
+      for (const x of o.body) pridej({ ...x, b: 'bod', text: x.t, label: x.t, key: 'bod:' + x.t });
+    }
   }
 
   // ---------- pomocné ----------
@@ -200,7 +212,14 @@ window.CL = (function () {
     const ids = prvky[v];
     s.i = o.i || '';
     s.z = Number(o.z) || 0;
-    for (const [id, val] of Object.entries(o.t || {})) {
+    const t = { ...(o.t || {}) };
+    // pole, která byla na listu v28 na dvou řádcích: druhý řádek se připojí k prvnímu
+    for (const [stare, nove] of Object.entries((D.pripojit || {})[v] || {})) {
+      if (!t[stare]) continue;
+      t[nove] = [t[nove], t[stare]].filter(Boolean).join('\n');
+      delete t[stare];
+    }
+    for (const [id, val] of Object.entries(t)) {
       if (ids.has(id) && ['field', 'input'].includes(ids.get(id).k)) s.t[id] = val; else s.cizi.t[id] = val;
     }
     const c = o.c || '';
@@ -217,7 +236,10 @@ window.CL = (function () {
   /** Zakóduje verzi v; s druha = true přidá do odkazu i druhou verzi (klíč o). */
   async function zakoduj(v, s, druha) {
     const o = doObjektu(v, s);
-    if (druha) o.o = doObjektu(jina(v));
+    if (druha) {
+      const dalsi = ostatni(v).filter((x) => !jePrazdny(x)).map((x) => doObjektu(x));
+      if (dalsi.length) o.o = dalsi.length === 1 ? dalsi[0] : dalsi;
+    }
     const bytes = new TextEncoder().encode(JSON.stringify(o));
     if (typeof CompressionStream === 'function') return '1' + b64url(await proud(bytes, new CompressionStream('deflate-raw')));
     return '0' + b64url(bytes);
@@ -230,12 +252,14 @@ window.CL = (function () {
     else if (fmt === '0') bytes = data;
     else throw new Error('neznámý formát');
     const o = JSON.parse(new TextDecoder().decode(bytes));
-    if (o.d !== 'q' && o.d !== 'k') throw new Error('chybí verze listu');
-    if (o.o && (!['q', 'k'].includes(o.o.d) || o.o.d === o.d)) delete o.o;
+    if (!VERZE.includes(o.d)) throw new Error('chybí verze listu');
+    // další verze v klíči o: jedna (objekt) nebo víc (pole); normalizuje se na pole
+    o.o = (Array.isArray(o.o) ? o.o : o.o ? [o.o] : []).filter((x) => x && VERZE.includes(x.d) && x.d !== o.d);
+    if (!o.o.length) delete o.o;
     return o;
   }
-  /** Z odkazu (i z odkazu na obě verze) vybere část pro verzi v; když ji nemá, vrátí první verzi. */
-  const castPro = (o, v) => (o.d !== v && o.o && o.o.d === v ? o.o : o);
+  /** Z odkazu (i z odkazu na víc verzí) vybere část pro verzi v; když ji nemá, vrátí první verzi. */
+  const castPro = (o, v) => (o.d !== v && o.o && o.o.find((x) => x.d === v)) || o;
 
   function nastavStav(v, s, oznamitVerzi = true) {
     stav[v] = s;
@@ -260,7 +284,7 @@ window.CL = (function () {
     const prazdne = jePrazdny(v);
     const kod = prazdne ? '' : await zakoduj(v);
     // do odkazu jde i druhá verze, pokud byl otevřený odkaz na obě verze (nebo zkopírovaný) a druhá verze není prázdná
-    const kodOdkazu = kod && obe && !jePrazdny(jina(v)) ? await zakoduj(v, undefined, true) : kod;
+    const kodOdkazu = kod && obe && ostatni(v).some((x) => !jePrazdny(x)) ? await zakoduj(v, undefined, true) : kod;
     posledniHash = kodOdkazu;
     history.replaceState(null, '', location.pathname + location.search + (kodOdkazu ? '#' + kodOdkazu : ''));
     // koncept jiného listu v tomto prohlížeči se nepřepisuje; změny otevřeného odkazu zůstávají jen v odkazu
@@ -409,9 +433,9 @@ window.CL = (function () {
     staryPruh.hidden = true;
     staryPruh.innerHTML = '';
     obe = !!o.o;
-    for (const x of [o, o.o].filter(Boolean)) await chran(x.d, x.i || '');
+    for (const x of [o, ...(o.o || [])]) await chran(x.d, x.i || '');
     nastavStav(v, s);
-    if (o.o) nastavStav(o.o.d, zObjektu(o.o), false);
+    for (const x of o.o || []) nastavStav(x.d, zObjektu(x), false);
     prepniVerzi(v, false);
     // co je nového od poslední návštěvy tohoto listu v tomto prohlížeči; autor/ka listu vidí jen nové komentáře
     // (text v odkazu od vedoucích bývá starší než vlastní koncept), vedoucí i změněná pole
@@ -438,7 +462,7 @@ window.CL = (function () {
       else ukazZmeny(v, r, `Od vaší poslední návštěvy (${datum(kdy)}) se v listu změnilo:`);
     }
     if (chraneno.size && document.getElementById('pruh').hidden) {
-      const ktere = ['q', 'k'].filter((x) => chraneno.has(x)).map((x) => NAZEV[x].toLowerCase()).join(' a ');
+      const ktere = VERZE.filter((x) => chraneno.has(x)).map((x) => NAZEV[x].toLowerCase()).join(' a ');
       pruh(`Odkaz obsahuje jiný list, než máte rozpracovaný v tomto prohlížeči (${ktere}). Váš rozpracovaný list zůstává ` +
         'uložený v prohlížeči a tento odkaz ho nepřepíše. Co změníte v otevřeném listu, bude jen v odkazu v adresním řádku.', [
         { text: 'Rozumím', hlavni: true },
@@ -460,7 +484,7 @@ window.CL = (function () {
   }
 
   async function nactiZProhlizece() {
-    for (const v of ['q', 'k']) {
+    for (const v of VERZE) {
       const kod = lsGet(v);
       if (!kod) continue;
       try { nastavStav(v, zObjektu(await dekoduj(kod)), false); } catch (_) { /* poškozený koncept přeskočit */ }
@@ -473,7 +497,7 @@ window.CL = (function () {
     const data = { format: 'metodologicky-checklist', verzeListu: D.verze, ulozeno: new Date().toISOString(), list: doObjektu(v) };
     const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
     const a = h('a', { href: URL.createObjectURL(blob),
-      download: `metodologicky-checklist-${v === 'q' ? 'kvanti' : 'kvali'}-${new Date().toISOString().slice(0, 10)}.json` });
+      download: `metodologicky-checklist-${{ q: 'kvanti', k: 'kvali', p: 'prehled' }[v]}-${new Date().toISOString().slice(0, 10)}.json` });
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -487,7 +511,7 @@ window.CL = (function () {
       const data = JSON.parse(await file.text());
       o = data.list;
       ulozenoKdy = data.ulozeno;
-      if (data.format !== 'metodologicky-checklist' || !o || (o.d !== 'q' && o.d !== 'k')) throw new Error('formát');
+      if (data.format !== 'metodologicky-checklist' || !o || !VERZE.includes(o.d)) throw new Error('formát');
     } catch (_) { zprava('Soubor se nepodařilo přečíst. Je to soubor uložený z této stránky?', true); return; }
     const v = o.d, s = zObjektu(o);
     if (!s.z && ulozenoKdy) s.z = Math.round(Date.parse(ulozenoKdy) / 60000) || 0;   // soubor ze starší verze stránky
@@ -550,8 +574,8 @@ window.CL = (function () {
 
   async function zkopirujObe() {
     if (ulozCasovac) await ulozHned(aktivni, true);
-    if (jePrazdny('q') || jePrazdny('k')) {
-      zprava('Odkaz na obě verze jde zkopírovat, až budou vyplněné obě verze listu (kvantitativní i kvalitativní).', true);
+    if (VERZE.filter((x) => !jePrazdny(x)).length < 2) {
+      zprava('Odkaz na víc verzí jde zkopírovat, až budou vyplněné aspoň dvě verze listu.', true);
       return;
     }
     obe = true;
@@ -559,7 +583,7 @@ window.CL = (function () {
     try {
       await navigator.clipboard.writeText(location.href);
       ulozeno();
-      zprava('Odkaz na obě verze listu je zkopírovaný. Kdo ho otevře, přepne mezi verzemi nahoře.');
+      zprava('Odkaz na všechny vyplněné verze listu je zkopírovaný. Kdo ho otevře, přepne mezi verzemi nahoře.');
     } catch (_) {
       zprava('Odkaz se nepodařilo zkopírovat. Zkopírujte ho z adresního řádku.', true);
     }
@@ -685,15 +709,15 @@ window.CL = (function () {
     await nactiZProhlizece();
     await ukazka();
     const posledni = lsGet('posledni') || 'q';
-    const param = { kvali: 'k', kvanti: 'q' }[new URLSearchParams(location.search).get('verze')];
-    if (!(await nactiZOdkazu())) prepniVerzi(param || (posledni === 'k' ? 'k' : 'q'), !location.hash);
+    const param = PARAM[new URLSearchParams(location.search).get('verze')];
+    if (!(await nactiZOdkazu())) prepniVerzi(param || (VERZE.includes(posledni) ? posledni : 'q'), !location.hash);
     uvod(false);
   }
 
   document.addEventListener('DOMContentLoaded', start);
 
   return {
-    D, NAZEV, LS, stav, prvky, h, zprava, pruh, on, emit, datum, tedMin, noveId,
+    D, VERZE, NAZEV, LS, stav, prvky, h, zprava, pruh, on, emit, datum, tedMin, noveId,
     modul: (m) => moduly.push(m),
     get aktivni() { return aktivni; },
     nastavText, nastavCheck, nastavDag, nastavData, zmenil, jePrazdny,

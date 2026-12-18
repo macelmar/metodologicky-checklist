@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Metodologický checklist</title>
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=29">
 </head>
 <body>
 <a class="preskocit" href="#formular">Přeskočit na list</a>
@@ -16,6 +16,7 @@
       <legend class="sr">Verze listu</legend>
       <label><input type="radio" name="verze" value="q" checked> Kvantitativní výzkum</label>
       <label><input type="radio" name="verze" value="k"> Kvalitativní výzkum</label>
+      <label><input type="radio" name="verze" value="p"> Přehledová práce</label>
     </fieldset>
     <fieldset class="verze-prepinac rezim-prepinac">
       <legend class="sr">Režim</legend>
@@ -33,7 +34,7 @@
     <details class="nabidka">
       <summary>Soubor a odkazy</summary>
       <div class="nabidka-obsah">
-        <button type="button" id="odkaz-obe">Zkopírovat odkaz na obě verze</button>
+        <button type="button" id="odkaz-obe">Zkopírovat odkaz na všechny vyplněné verze</button>
         <button type="button" id="ulozit-soubor">Uložit do souboru</button>
         <button type="button" id="nacist-soubor">Načíst ze souboru</button>
         <button type="button" id="porovnat">Porovnat s jiným odkazem</button>
@@ -50,6 +51,7 @@
       <summary>Nástroje</summary>
       <div class="nabidka-obsah" id="nastroje-nabidka"></div>
     </details>
+    <button type="button" id="zkontrolovat">Zkontrolovat list</button>
     <button type="button" id="nahled" aria-pressed="false">Náhled tisku</button>
     <button type="button" id="vytisknout" class="hlavni jen-nahled">Vytisknout nebo uložit PDF</button>
     <p class="stav-listu">
@@ -152,17 +154,18 @@
     (8th ed.). Routledge, s. 340.</p>
 </footer>
 
-<script src="list_data.js?v=28-f0d5825b"></script>
+<script src="list_data.js?v=29-00hsb0mo"></script>
 <script src="dag.js?v=10"></script>
 <script src="power.js?v=11"></script>
-<script src="app.js?v=19"></script>
-<script src="tisk.js?v=10"></script>
-<script src="formular.js?v=13"></script>
-<script src="komentare.js?v=11"></script>
-<script src="nastroje.js?v=16"></script>
+<script src="app.js?v=20"></script>
+<script src="tisk.js?v=11"></script>
+<script src="formular.js?v=14"></script>
+<script src="komentare.js?v=12"></script>
+<script src="nastroje.js?v=17"></script>
 <script src="mapa.js?v=19"></script>
-<script src="harmonogram.js?v=17"></script>
+<script src="harmonogram.js?v=18"></script>
 <script src="simulace.js?v=7"></script>
-<script src="pruvodce.js?v=7"></script>
+<script src="kontrola.js?v=1"></script>
+<script src="pruvodce.js?v=8"></script>
 </body>
 </html>
