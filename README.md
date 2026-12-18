@@ -1,7 +1,7 @@
 # Metodologický checklist
 
 Webová verze listu „Metodologický checklist“ ve dvou verzích: kvantitativní a kvalitativní výzkum.
-List je protokol výzkumu ve třech verzích (kvantitativní, kvalitativní, přehledová práce): oddíly v pořadí, jak výzkum probíhá, u každého body „Co si rozmyslet“, kontrola listu a záznam sběru. Vytiskne se na tolik stran A4, kolik obsah potřebuje, za ním přílohy.
+List je protokol výzkumu ve třech verzích (kvantitativní, kvalitativní, přehledová práce). Oddíly jdou v pořadí, jak výzkum probíhá, a u každého jsou body „Co si rozmyslet“. Tlačítko Zkontrolovat list upozorní na vyplněné nebo zaškrtnuté věci, které mohou být později problém. List se vytiskne na tolik stran A4, kolik obsah potřebuje, za ním přílohy.
 
 Vše vyplněné je uložené v odkazu za znakem `#`, v úložišti prohlížeče a v souboru, který si lze uložit.
 Část odkazu za `#` prohlížeč na server neposílá a stránka nic neodesílá. Cookies stránka nepoužívá; do úložiště

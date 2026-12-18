@@ -43,12 +43,12 @@ window.Kontrola = (function () {
         return { nadpis: 'Analyzovaný vzorek je menší, než počítal plán', kotva: role(v, 'analyzovano'),
           videl: `Analyzujete n = ${an}, ${p && p.vysledek ? 'výpočet síly testu' : 'plán'} počítal s N = ${plan}.${sila}`,
           proc: 'Nevýznamný výsledek pak může znamenat jen to, že vzorek nestačil.',
-          co: 'Uveďte to v limitech a ve výkladu nevýznamného výsledku. Pokud sběr ještě běží, zvažte, jestli ho neprodloužit.' };
+          co: 'Uveďte to v limitech a ve výkladu nevýznamného výsledku. Pokud sběr ještě běží, zvažte jeho prodloužení.' };
       },
       function nejmensiSkupina(v) {
         const p = st(v).p, nm = cislo(v, role(v, 'nejmensi'));
         if (!(nm > 0) || !p || !p.vysledek || !['t2', 'anova'].includes(p.test) || nm >= p.vysledek.n) return null;
-        return { nadpis: 'Nejmenší skupina je menší, než počítal výpočet síly testu', kotva: role(v, 'nejmensi'),
+        return { nadpis: 'V nejmenší skupině je méně lidí, než počítal výpočet síly testu', kotva: role(v, 'nejmensi'),
           videl: `Nejmenší skupina má n = ${nm}, výpočet počítal s ${p.vysledek.n} v každé skupině.`,
           proc: 'Srovnání s malou skupinou má nízkou sílu a odhad v ní je nepřesný.',
           co: 'Zvažte sloučení skupin, nebo nejmenší skupinu popište jen popisnou statistikou a napište to v limitech.' };
@@ -57,7 +57,7 @@ window.Kontrola = (function () {
         const z = cislo(v, role(v, 'zacalo')), vy = cislo(v, role(v, 'vyrazeno')), an = cislo(v, role(v, 'analyzovano'));
         if (![z, vy, an].every(Number.isFinite) || z - vy === an) return null;
         return { nadpis: 'Počty v záznamu sběru na sebe nenavazují', kotva: role(v, 'zacalo'),
-          videl: `Začalo ${z}, vyřazeno ${vy}, to je ${z - vy}; analyzujete ale ${an}.`,
+          videl: `Začalo ${z}, vyřazeno ${vy}, to je ${z - vy}. Analyzujete ale ${an}.`,
           proc: 'Čtenář práce si čísla sečte a nesoulad vypadá jako chyba v datech.',
           co: 'Doplňte, kde se rozdíl ztratil (například chybějící hodnoty v jedné proměnné), a čísla v práci uveďte tak, aby navazovala.' };
       },
@@ -66,7 +66,7 @@ window.Kontrola = (function () {
         if (!(z > 0) || !(vy / z > 0.2)) return null;
         return { nadpis: 'Vyřadil/a jste víc než pětinu participantů', kotva: role(v, 'vyrazeno'),
           videl: `Vyřazeno ${vy} z ${z} (${cz(100 * vy / z, 0)} %).`,
-          proc: 'Když se vyřazení participanti liší od ostatních, analyzovaný vzorek už nemusí odpovídat tomu, koho jste chtěli zkoumat.',
+          proc: 'Když se vyřazení participanti liší od ostatních, analyzovaný vzorek už nemusí odpovídat tomu, koho jste chtěl/a zkoumat.',
           co: 'V práci uveďte důvody vyřazení po jednotlivých krocích a srovnejte vyřazené s ostatními (věk, pohlaví, skóre, které máte).' };
       },
       function kauzalniPrurezovy(v) {
@@ -93,7 +93,7 @@ window.Kontrola = (function () {
         const existujici = ma(v, 'qze4h') || ma(v, role(v, 'skupiny-existujici'));
         if (!existujici || txt(v, '09muw') || txt(v, role(v, 'skupiny-lisi'))) return null;
         return { nadpis: 'Srovnáváte skupiny, které nevznikly náhodně', kotva: role(v, 'skupiny-lisi'),
-          videl: 'Design je kvaziexperiment nebo srovnáváte existující skupiny; pole „kontroluji“ i „v čem dalším se skupiny mohou lišit“ jsou prázdná.',
+          videl: 'Design je kvaziexperiment nebo srovnáváte existující skupiny. Pole „kontroluji“ i „v čem dalším se skupiny mohou lišit“ jsou prázdná.',
           proc: 'Existující skupiny se obvykle liší i v dalších věcech (věk, vzdělání, zkušenost) a rozdíl pak nejde přičíst jen tomu, co zkoumáte.',
           co: 'Napište, v čem dalším se skupiny mohou lišit, a rozhodněte, co z toho změříte a budete kontrolovat.' };
       },
@@ -154,9 +154,9 @@ window.Kontrola = (function () {
     k: [
       function postupProtiDesignu(v) {
         if (!(ma(v, 'be823') || ma(v, 'v4uo5')) || !ma(v, 'm4jg7')) return null;
-        return { nadpis: 'Design pracuje s kódy z dat, máte zaškrtnuté deduktivní', kotva: 'm4jg7',
+        return { nadpis: 'Design počítá s kódy z dat, kódy máte deduktivní', kotva: 'm4jg7',
           videl: `Design je ${ma(v, 'be823') ? 'IPA' : 'zakotvená teorie'} a kódy deduktivní.`,
-          proc: 'Tyto designy staví na kódech, které vzniknou z výpovědí; předem dané kódy k nim nesedí.',
+          proc: 'Tyto designy staví na kódech, které vzniknou z výpovědí. Kódy stanovené předem k nim nesedí.',
           co: 'Změňte postup kódování, nebo design.' };
       },
       function bezZdrojePostupu(v) {
@@ -180,7 +180,7 @@ window.Kontrola = (function () {
         const nahravka = ma(v, 'icx8n') || ma(v, 'tncye');
         if (nahravka && ma(v, 'hyujh')) return null;
         return { nadpis: 'Rozhovory bez nahrávky nebo doslovného přepisu', kotva: 'hyujh',
-          videl: `Data jsou rozhovory; ${!nahravka ? 'není zaškrtnuté audio ani video' : 'není zaškrtnutý doslovný přepis'}.`,
+          videl: `Data jsou rozhovory, ale ${!nahravka ? 'není zaškrtnuté audio ani video' : 'není zaškrtnutý doslovný přepis'}.`,
           proc: 'Bez nahrávky a doslovného přepisu nejde přesně citovat ani ukázat cestu k tématům.',
           co: 'Rozhovory nahrávejte (se souhlasem) a přepisujte doslovně.' };
       },
@@ -197,7 +197,7 @@ window.Kontrola = (function () {
         if (!zle.length) return null;
         return { nadpis: 'Některé otázky scénáře mohou být návodné, uzavřené nebo dvojité', kotva: 'kf7vl',
           videl: `Nástroj Scénář rozhovoru označil otázky č. ${zle.map(([i]) => i).join(', ')}.`,
-          proc: 'Taková otázka napoví odpověď nebo ji zúží a výpovědi pak nejsou výpovědi participantů.',
+          proc: 'Taková otázka napoví odpověď nebo ji zúží. Odpovědi pak víc ukazují otázku než to, co participanti prožívají.',
           co: 'Otevřete Scénář rozhovoru a otázky přeformulujte.' };
       },
       function temataJakoOtazky(v) {
@@ -217,7 +217,7 @@ window.Kontrola = (function () {
         if (!shody.length) return null;
         return { nadpis: 'Téma se skoro shoduje s otázkou ze scénáře', kotva: 'pg6lv',
           videl: shody.slice(0, 3).join('; ') + (shody.length > 3 ? ' …' : ''),
-          proc: 'Téma, které opakuje otázku, jen shrnuje odpovědi na ni; neukazuje, co výpovědi spojuje.',
+          proc: 'Téma, které opakuje otázku, jen shrnuje odpovědi na ni. Neukáže, co výpovědi spojuje.',
           co: 'Hledejte, co se v odpovědích objevuje napříč otázkami. Pokud je shoda náhodná, upozornění přeskočte.' };
       },
       function kolikSezenuK(v) {
@@ -239,7 +239,7 @@ window.Kontrola = (function () {
         if (!/\b(vliv|rozdíl|souvis|závis|liší|ovlivň)/i.test(txt(v, 'p8kn5'))) return null;
         return { nadpis: 'Otázka zní jako otázka pro kvantitativní výzkum', kotva: 'p8kn5',
           videl: 'Hlavní otázka mluví o vlivu, rozdílu nebo souvislosti.',
-          proc: 'Na rozdíl nebo souvislost odpovídá měření na větším vzorku; kvalitativní výzkum popisuje, jak lidé něco prožívají a chápou.',
+          proc: 'Na rozdíl nebo souvislost odpovídá měření na větším vzorku. Kvalitativní výzkum popisuje, jak lidé něco prožívají a chápou.',
           co: 'Ověřte, jestli se ptáte „Jak“ nebo „Co“. Pokud je slovo v otázce jen náhodou, upozornění přeskočte.' };
       },
       (v) => etickaKomise(v, 'iig13', 'pf5mf'),
@@ -252,7 +252,7 @@ window.Kontrola = (function () {
         if (db || (!gs && !txt(v, role(v, 'vyraz')))) return null;
         return { nadpis: gs ? 'Hledáte jen v Google Scholar' : 'Chybí databáze', kotva: role(v, 'db-PsycINFO'),
           videl: gs ? 'Z databází je zaškrtnutý jen Google Scholar.' : 'Vyhledávací výraz je vyplněný, databáze ne.',
-          proc: 'Google Scholar řadí výsledky podle algoritmu, který nikdo nezná, a hledání v něm nejde zopakovat.',
+          proc: 'Google Scholar řadí výsledky podle algoritmu, který není veřejný, a hledání v něm nejde zopakovat.',
           co: 'Přidejte aspoň jednu odbornou databázi (PsycINFO, Web of Science, Scopus, PubMed).' };
       },
       function pocty(v) {
@@ -270,7 +270,7 @@ window.Kontrola = (function () {
         if (!typ || !ma(v, role(v, 'vybira-sam')) || ma(v, role(v, 'vybira-dva'))) return null;
         return { nadpis: 'Studie vybíráte sám/sama', kotva: role(v, 'vybira-sam'),
           videl: `Typ přehledu je ${typ}, studie vybírá jen jeden člověk.`,
-          proc: 'U systematických přehledů se počítá s tím, že výběr dělají dva lidé nezávisle; jeden člověk snáz přehlédne nebo vyřadí studii.',
+          proc: 'U systematických přehledů se počítá s tím, že výběr dělají dva lidé nezávisle. Jeden člověk snáz studii přehlédne nebo omylem vyřadí.',
           co: 'Domluvte se s vedoucími, jestli část výběru nezkontroluje druhý člověk. Pokud ne, napište to v limitech.' };
       },
       function kvalitaStudii(v) {
@@ -293,7 +293,7 @@ window.Kontrola = (function () {
 
   function etickaKomise(v, idPolicka, idKdo) {
     if (ma(v, idPolicka) || !/(dět[ií]|žá(k|c)|nezletil|pacient|klient|hospitaliz|diagnó)/i.test(txt(v, idKdo))) return null;
-    return { nadpis: 'Nezletilí nebo klinická skupina a bez etické komise', kotva: idPolicka,
+    return { nadpis: 'Nezletilí nebo klinická skupina bez souhlasu etické komise', kotva: idPolicka,
       videl: 'V poli „kdo přesně“ jsou děti, žáci, nezletilí, pacienti nebo klienti a „potřebuji souhlas etické komise“ není zaškrtnuté.',
       proc: 'U těchto skupin bývá souhlas etické komise nutný a bez něj se sběr nesmí začít.',
       co: 'Ověřte s vedoucími, jestli souhlas etické komise nepotřebujete.' };

@@ -1,5 +1,5 @@
 /* Průvodce po krocích.
-   Režim s průvodcem ukazuje list po částech (kroky níže) s krátkým vysvětlením a tlačítky Zpět a Další; klasický režim
+   Režim s průvodcem ukazuje list po oddílech (kroky níže) s krátkým vysvětlením a tlačítky Zpět a Další; klasický režim
    ukáže celý list. Volí se v úvodním upozornění nebo přepínačem Režim v liště; bez volby se zapne sám, když je list prázdný. Volba se
    pamatuje v prohlížeči (klíč pruvodce). Tisk se nemění: tisková podoba je zvlášť (tisk.js).
    Od verze 29 je krok jeden oddíl protokolu (section.cast s data-oddil) a poslední krok harmonogram. */
