@@ -22,7 +22,7 @@ window.Kontrola = (function () {
   const STAV = { sber: 'jlxr3', analyza: 'ni6v0', psani: 'z6bft' };
   const poPlanu = (v) => ma(v, STAV.sber) || ma(v, STAV.analyza) || ma(v, STAV.psani);
   const nebody = (v, ids) => ids.filter((id) => CL.prvky[v].has(id) && !ma(v, id)).map((id) => CL.prvky[v].get(id).text);
-  const cz = (x, des = 2) => String(Math.round(x * 10 ** des) / 10 ** des).replace('.', ',');
+  const cz = (x, des = 2) => x.toFixed(des).replace('.', ',');
 
   // ---------- pravidla ----------
   // každé vrátí null, nebo { nadpis, videl, proc, co, kotva }
@@ -66,7 +66,7 @@ window.Kontrola = (function () {
         if (!(z > 0) || !(vy / z > 0.2)) return null;
         return { nadpis: 'Vyřadil/a jste víc než pětinu participantů', kotva: role(v, 'vyrazeno'),
           videl: `Vyřazeno ${vy} z ${z} (${cz(100 * vy / z, 0)} %).`,
-          proc: 'Když se vyřazení liší od ostatních, analyzovaný vzorek už nemusí odpovídat tomu, koho jste chtěli zkoumat.',
+          proc: 'Když se vyřazení participanti liší od ostatních, analyzovaný vzorek už nemusí odpovídat tomu, koho jste chtěli zkoumat.',
           co: 'V práci uveďte důvody vyřazení po jednotlivých krocích a srovnejte vyřazené s ostatními (věk, pohlaví, skóre, které máte).' };
       },
       function kauzalniPrurezovy(v) {
